@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Typography } from "@mui/material";
 import { Theme } from "@mui/material/styles";
-import { mobileMedia } from "../../ui/React/ResponsiveLayout";
+import { mobileMedia, mobileQuery } from "../../ui/React/ResponsiveLayout";
 import { makeStyles } from "tss-react/mui";
 import _ from "lodash";
 
@@ -23,7 +23,8 @@ const useStyles = makeStyles()((theme: Theme) => ({
     flexDirection: "column",
     height: "calc(100vh - 16px)",
     [mobileMedia]: {
-      height: "calc(var(--bb-ui-height, 100dvh) - 88px - env(safe-area-inset-bottom, 0px))",
+      height:
+        "calc(var(--bb-ui-height, 100dvh) - var(--bb-tutorial-height, 0px) - 84px - env(safe-area-inset-bottom, 0px))",
     },
   },
   entries: {
@@ -88,6 +89,15 @@ export function TerminalRoot(): React.ReactElement {
       clearTimeout(id);
       clearTimeout(scrollId);
     };
+  }, []);
+
+  // Keep the last lines visible when the phone keyboard opens.
+  useEffect(() => {
+    const onResize = () => {
+      if (window.matchMedia(mobileQuery).matches) doScroll();
+    };
+    window.visualViewport?.addEventListener("resize", onResize);
+    return () => window.visualViewport?.removeEventListener("resize", onResize);
   }, []);
 
   const { classes } = useStyles();

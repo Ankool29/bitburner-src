@@ -94,6 +94,7 @@ const useStyles = makeStyles()((theme: Theme) => ({
     flexGrow: 1,
     padding: "8px",
     [mobileMedia]: {
+      paddingTop: "calc(8px + var(--bb-tutorial-height, 0px))",
       paddingBottom: "calc(88px + env(safe-area-inset-bottom, 0px))",
       minHeight: "var(--bb-ui-height, 100dvh)",
       minWidth: 0,

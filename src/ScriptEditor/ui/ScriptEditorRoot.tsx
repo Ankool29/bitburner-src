@@ -637,9 +637,10 @@ function Root(props: IProps): React.ReactElement {
           flexDirection: "column",
           [mobileMedia]: {
             position: "fixed",
-            top: "var(--mobile-editor-top, 0px)",
+            top: "calc(var(--mobile-editor-top, 0px) + var(--bb-tutorial-height, 0px))",
             left: 0,
-            height: "calc(var(--mobile-editor-height, 100dvh) - 76px - env(safe-area-inset-bottom, 0px))",
+            height:
+              "calc(var(--mobile-editor-height, 100dvh) - var(--bb-tutorial-height, 0px) - 76px - env(safe-area-inset-bottom, 0px))",
             minHeight: 0,
             overflow: "hidden",
             bgcolor: "background.default",

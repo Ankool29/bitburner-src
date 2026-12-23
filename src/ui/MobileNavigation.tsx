@@ -42,6 +42,8 @@ import { Player } from "@player";
 import { Settings } from "../Settings/Settings";
 import { AugmentationName } from "@enums";
 import { playerHasDiscoveredGo } from "../Go/effects/effect";
+import { iTutorialNextStep } from "../InteractiveTutorial";
+import { getTutorialTargetPage } from "./InteractiveTutorial/tutorialTarget";
 import { hasDarknetAccess } from "../DarkNet/utils/darknetAuthUtils";
 
 interface IProps {
@@ -62,6 +64,12 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
     { page: Page.ActiveScripts, label: "Scripts", icon: <CodeIcon /> },
     { page: Page.Stats, label: "Stats", icon: <EqualizerIcon /> },
   ];
+  // Same behavior as the desktop sidebar: opening the requested page completes the tutorial step.
+  const tutorialTarget = getTutorialTargetPage();
+  const targetInMenu = tutorialTarget !== null && !items.some((item) => item.page === tutorialTarget);
+  const advanceTutorial = (destination: Page): void => {
+    if (tutorialTarget === destination) iTutorialNextStep();
+  };
   const selected = items.findIndex((item) => item.page === page);
 
   const canOpenAugmentations =
@@ -131,6 +139,7 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
     } else if (isSimplePage(entry.page)) {
       Router.toPage(entry.page);
     }
+    advanceTutorial(entry.page);
   };
 
   return (
@@ -163,6 +172,7 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
             const destination = items[value].page;
             if (destination === Page.ActiveScripts) Router.toPage(Page.ActiveScripts, {});
             else if (isSimplePage(destination)) Router.toPage(destination);
+            advanceTutorial(destination);
           }}
           sx={{
             height: 60,
@@ -173,11 +183,17 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
           }}
         >
           {items.map((item) => (
-            <BottomNavigationAction key={item.label} label={item.label} icon={item.icon} />
+            <BottomNavigationAction
+              key={item.label}
+              label={item.label}
+              icon={item.icon}
+              sx={item.page === tutorialTarget ? { "&&": { color: "error.main" } } : undefined}
+            />
           ))}
         </BottomNavigation>
         <IconButton
           aria-label="Menu"
+          color={targetInMenu ? "error" : "default"}
           onClick={(event) => setMenuAnchor(event.currentTarget)}
           sx={{ position: "absolute", right: 12, top: 8, width: 48, height: 44 }}
         >
@@ -216,7 +232,12 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
               />
             </MenuItem>
             {group.pages.map((entry) => (
-              <MenuItem key={entry.label} selected={page === entry.page} onClick={() => navigate(entry)}>
+              <MenuItem
+                key={entry.label}
+                selected={page === entry.page}
+                onClick={() => navigate(entry)}
+                sx={tutorialTarget === entry.page ? { "&, & .MuiSvgIcon-root": { color: "error.main" } } : undefined}
+              >
                 <ListItemIcon sx={{ minWidth: 38 }}>{entry.icon}</ListItemIcon>
                 <ListItemText primary={entry.label} />
               </MenuItem>

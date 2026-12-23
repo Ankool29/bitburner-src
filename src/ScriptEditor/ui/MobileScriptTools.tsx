@@ -4,6 +4,8 @@ import type { editor } from "monaco-editor";
 import { openDocumentationPopUp } from "../../Documentation/root";
 import { defaultNsApiPage } from "../../ui/React/Documentation";
 import { hasScriptExtension, isLegacyScript } from "../../Paths/ScriptFilePath";
+import { ITutorial, iTutorialSteps } from "../../InteractiveTutorial";
+import { dialogBoxCreate } from "../../ui/React/DialogBox";
 import { insertMobileText } from "./mobileEditorActions";
 import { mobileInstructions } from "./mobileInstructions";
 
@@ -55,6 +57,22 @@ export function MobileScriptTools({ editor, onSave, onRun, showMore, onToggleMor
     }
   };
 
+  const inTutorial = ITutorial.isRunning && ITutorial.currStep === iTutorialSteps.ScriptEditorEditAndSave;
+  const paste = async (replaceAll: boolean) => {
+    if (!editor || composing) return;
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      dialogBoxCreate("Chrome n’a pas autorisé la lecture du presse-papiers. Accepte la demande, puis réessaie.");
+      return;
+    }
+    if (!text) return;
+    const model = editor.getModel();
+    if (replaceAll && model) editor.setSelection(model.getFullModelRange());
+    insertMobileText(editor, text);
+  };
+
   return (
     <Box
       aria-label="Outils tactiles de l’éditeur"
@@ -79,7 +97,15 @@ export function MobileScriptTools({ editor, onSave, onRun, showMore, onToggleMor
           </Button>
         ))}
       </Box>
+      {inTutorial && (
+        <Button fullWidth disabled={disabled} onPointerDown={keepEditorFocus} onClick={() => void paste(true)}>
+          Tout remplacer par la copie
+        </Button>
+      )}
       <Box sx={{ display: "flex", overflowX: "auto" }}>
+        <Button disabled={disabled} onPointerDown={keepEditorFocus} onClick={() => void paste(false)}>
+          Coller
+        </Button>
         <Button
           aria-expanded={open}
           aria-controls="mobile-netscript-guide"

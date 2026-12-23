@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Theme } from "@mui/material/styles";
 import { makeStyles } from "tss-react/mui";
-import { Paper, Popper, TextField, Typography } from "@mui/material";
+import { Box, Paper, Popper, TextField, Typography, useMediaQuery } from "@mui/material";
 
 import { KEY } from "../../utils/KeyboardEventKey";
 import { Terminal } from "../../Terminal";
@@ -9,6 +9,8 @@ import { Player } from "@player";
 import { extractCurrentText, getTabCompletionPossibilities } from "../getTabCompletionPossibilities";
 import { Settings } from "../../Settings/Settings";
 import { longestCommonStart } from "../../utils/StringHelperFunctions";
+import { mobileMedia, mobileQuery } from "../../ui/React/ResponsiveLayout";
+import { MobileTerminalKeys } from "./MobileTerminalKeys";
 import { exceptionAlert } from "../../utils/helpers/exceptionAlert";
 
 const useStyles = makeStyles()((theme: Theme) => ({
@@ -30,6 +32,7 @@ const useStyles = makeStyles()((theme: Theme) => ({
     whiteSpace: "pre",
     overflow: "hidden",
     pointerEvents: "none",
+    [mobileMedia]: { bottom: "4px" },
   },
 }));
 
@@ -46,6 +49,7 @@ export function TerminalInput(): React.ReactElement {
   const [searchResultsIndex, setSearchResultsIndex] = useState(0);
   const [autofilledValue, setAutofilledValue] = useState(false);
   const { classes } = useStyles();
+  const mobile = useMediaQuery(mobileQuery);
 
   // If we have no data in the current terminal history, let's initialize it from the player save
   if (Terminal.commandHistory.length === 0 && Player.terminalCommandHistory.length > 0) {
@@ -235,6 +239,101 @@ export function TerminalInput(): React.ReactElement {
     return () => document.removeEventListener("keydown", keyDown);
   }, []);
 
+  async function autocomplete(): Promise<void> {
+    if (searchResults.length) {
+      saveValue(searchResults[searchResultsIndex]);
+      resetSearch(true);
+      return;
+    }
+    const possibilities = await getTabCompletionPossibilities(value, Terminal.cwd());
+    if (possibilities.length === 0) return;
+
+    setSearchResults([]);
+    // Use quote-aware replacement: if mid-quote, replace from the opening quote
+    const currentText = extractCurrentText(value);
+    const replacePattern = currentText.startsWith('"') ? /"[^"]*$/ : /[^ ]*$/;
+    if (possibilities.length === 1) {
+      saveValue(value.replace(replacePattern, possibilities[0]) + " ");
+      return;
+    }
+    // More than one possibility, check to see if there is a longer common string than currentText.
+    const longestMatch = longestCommonStart(possibilities);
+    saveValue(value.replace(replacePattern, longestMatch));
+    setPossibilities(possibilities);
+  }
+
+  function selectPreviousCommand(): void {
+    const ref = terminalInput.current;
+    const i = Terminal.commandHistoryIndex;
+    const len = Terminal.commandHistory.length;
+
+    if (len == 0) {
+      return;
+    }
+
+    // If there is a partial command in the terminal, hitting "up" will filter the history
+    if (value && !autofilledValue && Settings.EnableHistorySearch) {
+      if (searchResults.length > 0) {
+        setSearchResultsIndex((searchResultsIndex + 1) % searchResults.length);
+        return;
+      }
+      const newResults = [...new Set(Terminal.commandHistory.filter((item) => item?.startsWith(value)).reverse())];
+
+      if (newResults.length) {
+        setSearchResults(newResults);
+      }
+      // Prevent moving through the history when the user has a search term even if there are
+      // no search results, to be consistent with zsh-type terminal behavior
+      return;
+    }
+
+    if (i < 0 || i > len) {
+      Terminal.commandHistoryIndex = len;
+    }
+
+    if (i != 0) {
+      --Terminal.commandHistoryIndex;
+    }
+    const prevCommand = Terminal.commandHistory[Terminal.commandHistoryIndex];
+    saveValue(prevCommand);
+    resetSearch(true);
+    if (ref) {
+      setTimeout(function () {
+        ref.selectionStart = ref.selectionEnd = 10000;
+      }, 10);
+    }
+  }
+
+  function selectNextCommand(): void {
+    if (searchResults.length > 0) {
+      setSearchResultsIndex(searchResultsIndex === 0 ? searchResults.length - 1 : searchResultsIndex - 1);
+      return;
+    }
+
+    const i = Terminal.commandHistoryIndex;
+    const len = Terminal.commandHistory.length;
+
+    if (len == 0) {
+      return;
+    }
+    if (i < 0 || i > len) {
+      Terminal.commandHistoryIndex = len;
+    }
+
+    // Latest command, put nothing
+    if (i == len || i == len - 1) {
+      Terminal.commandHistoryIndex = len;
+      saveValue("");
+      resetSearch();
+    } else {
+      ++Terminal.commandHistoryIndex;
+      const prevCommand = Terminal.commandHistory[Terminal.commandHistoryIndex];
+
+      saveValue(prevCommand);
+      resetSearch(true);
+    }
+  }
+
   async function handleTerminalInputKeyDown(
     event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
   ): Promise<void> {
@@ -259,26 +358,8 @@ export function TerminalInput(): React.ReactElement {
         return;
       }
       event.preventDefault();
-      if (searchResults.length) {
-        saveValue(searchResults[searchResultsIndex]);
-        resetSearch(true);
-        return;
-      }
-      const possibilities = await getTabCompletionPossibilities(value, Terminal.cwd());
-      if (possibilities.length === 0) return;
-
-      setSearchResults([]);
-      // Use quote-aware replacement: if mid-quote, replace from the opening quote
-      const currentText = extractCurrentText(value);
-      const replacePattern = currentText.startsWith('"') ? /"[^"]*$/ : /[^ ]*$/;
-      if (possibilities.length === 1) {
-        saveValue(value.replace(replacePattern, possibilities[0]) + " ");
-        return;
-      }
-      // More than one possibility, check to see if there is a longer common string than currentText.
-      const longestMatch = longestCommonStart(possibilities);
-      saveValue(value.replace(replacePattern, longestMatch));
-      setPossibilities(possibilities);
+      await autocomplete();
+      return;
     }
 
     // Clear screen.
@@ -292,44 +373,7 @@ export function TerminalInput(): React.ReactElement {
       if (Settings.EnableBashHotkeys || (Settings.EnableHistorySearch && value)) {
         event.preventDefault();
       }
-      const i = Terminal.commandHistoryIndex;
-      const len = Terminal.commandHistory.length;
-
-      if (len == 0) {
-        return;
-      }
-
-      // If there is a partial command in the terminal, hitting "up" will filter the history
-      if (value && !autofilledValue && Settings.EnableHistorySearch) {
-        if (searchResults.length > 0) {
-          setSearchResultsIndex((searchResultsIndex + 1) % searchResults.length);
-          return;
-        }
-        const newResults = [...new Set(Terminal.commandHistory.filter((item) => item?.startsWith(value)).reverse())];
-
-        if (newResults.length) {
-          setSearchResults(newResults);
-        }
-        // Prevent moving through the history when the user has a search term even if there are
-        // no search results, to be consistent with zsh-type terminal behavior
-        return;
-      }
-
-      if (i < 0 || i > len) {
-        Terminal.commandHistoryIndex = len;
-      }
-
-      if (i != 0) {
-        --Terminal.commandHistoryIndex;
-      }
-      const prevCommand = Terminal.commandHistory[Terminal.commandHistoryIndex];
-      saveValue(prevCommand);
-      resetSearch(true);
-      if (ref) {
-        setTimeout(function () {
-          ref.selectionStart = ref.selectionEnd = 10000;
-        }, 10);
-      }
+      selectPreviousCommand();
     }
 
     // Select next command
@@ -337,33 +381,7 @@ export function TerminalInput(): React.ReactElement {
       if (Settings.EnableBashHotkeys) {
         event.preventDefault();
       }
-      if (searchResults.length > 0) {
-        setSearchResultsIndex(searchResultsIndex === 0 ? searchResults.length - 1 : searchResultsIndex - 1);
-        return;
-      }
-
-      const i = Terminal.commandHistoryIndex;
-      const len = Terminal.commandHistory.length;
-
-      if (len == 0) {
-        return;
-      }
-      if (i < 0 || i > len) {
-        Terminal.commandHistoryIndex = len;
-      }
-
-      // Latest command, put nothing
-      if (i == len || i == len - 1) {
-        Terminal.commandHistoryIndex = len;
-        saveValue("");
-        resetSearch();
-      } else {
-        ++Terminal.commandHistoryIndex;
-        const prevCommand = Terminal.commandHistory[Terminal.commandHistoryIndex];
-
-        saveValue(prevCommand);
-        resetSearch(true);
-      }
+      selectNextCommand();
     }
 
     if (event.key === KEY.ESC && searchResults.length) {
@@ -437,56 +455,74 @@ export function TerminalInput(): React.ReactElement {
 
   return (
     <>
-      <TextField
-        fullWidth
-        color={Terminal.action === null ? "primary" : "secondary"}
-        autoFocus
-        disabled={Terminal.action !== null}
-        autoComplete="off"
-        value={value}
-        classes={{ root: classes.preformatted }}
-        onChange={handleValueChange}
-        inputRef={terminalInput}
-        InputProps={{
-          // for players to hook in
-          id: "terminal-input",
-          className: classes.input,
-          startAdornment: (
-            <Typography color={Terminal.action === null ? "primary" : "secondary"} flexShrink={0}>
-              [{Player.getCurrentServer().hostname}&nbsp;/{Terminal.cwd()}]&gt;&nbsp;
+      <Box sx={{ [mobileMedia]: { position: "relative", flexShrink: 0 } }}>
+        <TextField
+          fullWidth
+          color={Terminal.action === null ? "primary" : "secondary"}
+          autoFocus
+          disabled={Terminal.action !== null}
+          autoComplete="off"
+          value={value}
+          classes={{ root: classes.preformatted }}
+          onChange={handleValueChange}
+          inputRef={terminalInput}
+          // Phone keyboards must not capitalize or "correct" commands.
+          inputProps={{ autoCapitalize: "none", autoCorrect: "off", spellCheck: false, enterKeyHint: "go" }}
+          InputProps={{
+            // for players to hook in
+            id: "terminal-input",
+            className: classes.input,
+            startAdornment: (
+              <Typography color={Terminal.action === null ? "primary" : "secondary"} flexShrink={0}>
+                [{Player.getCurrentServer().hostname}&nbsp;/{Terminal.cwd()}]&gt;&nbsp;
+              </Typography>
+            ),
+            spellCheck: false,
+            onBlur: () => {
+              setPossibilities([]);
+              resetSearch();
+            },
+            onKeyDown: (event) => {
+              // Intentionally unawaited and without a catch handler. Errors and promise rejections are handled by the
+              // global unhandledrejection handler.
+              void handleTerminalInputKeyDown(event);
+            },
+          }}
+        ></TextField>
+        <Popper
+          open={possibilities.length > 0}
+          anchorEl={terminalInput.current}
+          placement={"top"}
+          sx={{ maxWidth: "75%" }}
+        >
+          <Paper sx={{ m: 1, p: 2 }}>
+            <Typography classes={{ root: classes.preformatted }} color={"primary"} paragraph={false}>
+              Possible autocomplete candidates:
             </Typography>
-          ),
-          spellCheck: false,
-          onBlur: () => {
+            <Typography classes={{ root: classes.preformatted }} color={"primary"} paragraph={false}>
+              {possibilities.join(" ")}
+            </Typography>
+          </Paper>
+        </Popper>
+        <Typography classes={{ root: classes.absolute }} color={"primary"} paragraph={false}>
+          {getSearchSuggestionPrespace()}
+          {(searchResults[searchResultsIndex] ?? "").substring(value.length)}
+        </Typography>
+      </Box>
+      {mobile && (
+        <MobileTerminalKeys
+          onComplete={() => void autocomplete()}
+          onPrevious={selectPreviousCommand}
+          onNext={selectNextCommand}
+          onClear={() => {
+            Terminal.commandHistoryIndex = Terminal.commandHistory.length;
+            saveValue("");
             setPossibilities([]);
             resetSearch();
-          },
-          onKeyDown: (event) => {
-            // Intentionally unawaited and without a catch handler. Errors and promise rejections are handled by the
-            // global unhandledrejection handler.
-            void handleTerminalInputKeyDown(event);
-          },
-        }}
-      ></TextField>
-      <Popper
-        open={possibilities.length > 0}
-        anchorEl={terminalInput.current}
-        placement={"top"}
-        sx={{ maxWidth: "75%" }}
-      >
-        <Paper sx={{ m: 1, p: 2 }}>
-          <Typography classes={{ root: classes.preformatted }} color={"primary"} paragraph={false}>
-            Possible autocomplete candidates:
-          </Typography>
-          <Typography classes={{ root: classes.preformatted }} color={"primary"} paragraph={false}>
-            {possibilities.join(" ")}
-          </Typography>
-        </Paper>
-      </Popper>
-      <Typography classes={{ root: classes.absolute }} color={"primary"} paragraph={false}>
-        {getSearchSuggestionPrespace()}
-        {(searchResults[searchResultsIndex] ?? "").substring(value.length)}
-      </Typography>
+          }}
+          onCancelAction={Terminal.action === null ? undefined : () => Terminal.action?.cancel()}
+        />
+      )}
     </>
   );
 }

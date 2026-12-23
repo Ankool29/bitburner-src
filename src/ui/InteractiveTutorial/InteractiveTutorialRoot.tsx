@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 
-import { Paper, Typography, Button } from "@mui/material";
+import { Box, Paper, Typography, Button, useMediaQuery } from "@mui/material";
 import { ITutorialEvents } from "./ITutorialEvents";
 import { CopyableText } from "../React/CopyableText";
 
@@ -20,6 +20,9 @@ import {
   iTutorialEnd,
 } from "../../InteractiveTutorial";
 import { useRerender } from "../React/hooks";
+import { mobileQuery } from "../React/ResponsiveLayout";
+import { Page } from "../Router";
+import { getTutorialTargetPage } from "./tutorialTarget";
 import { DocumentationLink } from "../React/DocumentationLink";
 import { defaultNsApiPage } from "../React/Documentation";
 
@@ -34,8 +37,31 @@ function TerminalText({ children }: { children: React.ReactNode }): React.ReactE
   );
 }
 
+/** Where to tap on a phone: the tutorial text describes the desktop layout. */
+function mobileHint(): string | null {
+  switch (getTutorialTargetPage()) {
+    case Page.Terminal:
+      return "Sur mobile : touche « Terminal » en bas de l’écran.";
+    case Page.Stats:
+      return "Sur mobile : touche « Stats » en bas de l’écran.";
+    case Page.ActiveScripts:
+      return "Sur mobile : touche « Scripts » en bas de l’écran.";
+    case Page.Hacknet:
+      return "Sur mobile : ouvre le menu (en bas à droite), puis « Hacknet ».";
+    case Page.City:
+      return "Sur mobile : ouvre le menu (en bas à droite), puis « Ville ».";
+    case Page.Documentation:
+      return "Sur mobile : ouvre le menu (en bas à droite), puis « Documentation ».";
+  }
+  if (ITutorial.currStep === iTutorialSteps.ScriptEditorEditAndSave) {
+    return "Sur mobile : touche le code ci-dessous pour le copier, puis « Tout remplacer par la copie », puis « Sauver ».";
+  }
+  return null;
+}
+
 export function InteractiveTutorialRoot(): React.ReactElement {
   const rerender = useRerender();
+  const mobile = useMediaQuery(mobileQuery);
 
   const tutorialScriptName = `n00dles.js`;
 
@@ -585,6 +611,45 @@ export async function main(ns) {
   if (content === undefined) {
     throw new Error(`Invalid step in the tutorial: ${step}`);
   }
+  const exitLabel = step !== iTutorialSteps.DocumentationInfo ? "Exit Tutorial" : "Finish Tutorial";
+  const canGoNext = step !== iTutorialSteps.DocumentationInfo && (content.canNext || ITutorial.stepIsDone[step]);
+  const canGoBack = step !== iTutorialSteps.DocumentationInfo && step !== iTutorialSteps.Start;
+
+  if (mobile) {
+    const hint = mobileHint();
+    return (
+      <Paper square elevation={0} sx={{ px: 1, pb: 0.5 }}>
+        <Box
+          key={step}
+          className="bb-scroll-region"
+          sx={{
+            overflowY: "auto",
+            maxHeight: "max(96px, calc(var(--bb-ui-height, 100dvh) * 0.42 - 104px))",
+            // The desktop text uses double line breaks: show them as a small gap instead of an empty line.
+            "& br": { content: '""', display: "block", marginTop: "0.3em" },
+            "& .MuiListItem-root": { py: 0 },
+          }}
+        >
+          {hint && <Typography color="warning.main">{hint}</Typography>}
+          {content.content}
+        </Box>
+        <Box sx={{ display: "flex", gap: 0.5, pt: 0.5, "& > button": { flex: 1 } }}>
+          {canGoBack && (
+            <Button onClick={iTutorialPrevStep} aria-label="previous">
+              Previous
+            </Button>
+          )}
+          <Button onClick={iTutorialEnd}>{exitLabel}</Button>
+          {canGoNext && (
+            <Button onClick={iTutorialNextStep} aria-label="next">
+              Next
+            </Button>
+          )}
+        </Box>
+      </Paper>
+    );
+  }
+
   return (
     <Paper square sx={{ maxWidth: "70vw", p: 2 }}>
       {content.content}

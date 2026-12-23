@@ -74,6 +74,23 @@ export function Overview({ children, mode }: IProps): React.ReactElement {
   const [mobileOpen, setMobileOpen] = useState(false);
   useEffect(() => OverviewEvents.subscribe(() => setMobileOpen(true)), []);
   const draggableRef = useRef<HTMLDivElement>(null);
+  const paperRef = useRef<HTMLDivElement>(null);
+  const docked = mobile && mode === "tutorial";
+
+  // On phones the tutorial is docked above the page, which moves down instead of being covered.
+  useEffect(() => {
+    const node = paperRef.current;
+    if (!docked || !node || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--bb-tutorial-height", `${node.offsetHeight}px`);
+    });
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--bb-tutorial-height");
+    };
+  }, [docked]);
   const [open, setOpen] = useState(Settings.overview.opened);
   const [x, setX] = useState(Settings.overview.x);
   const [y, setY] = useState(Settings.overview.y);
@@ -142,6 +159,7 @@ export function Overview({ children, mode }: IProps): React.ReactElement {
       position={mobile ? { x: 0, y: 0 } : { x, y }}
     >
       <Paper
+        ref={paperRef}
         className={classes.overviewContainer}
         square
         style={mobile && mode === "overview" && !mobileOpen ? { display: "none" } : undefined}
@@ -151,8 +169,9 @@ export function Overview({ children, mode }: IProps): React.ReactElement {
           [mobileMedia]: {
             top: "var(--bb-ui-top, 0px)",
             right: "auto",
-            left: "calc(var(--bb-ui-left, 0px) + 8px)",
-            maxWidth: "calc(var(--bb-ui-width, 100vw) - 16px)",
+            left: docked ? "var(--bb-ui-left, 0px)" : "calc(var(--bb-ui-left, 0px) + 8px)",
+            width: docked ? "var(--bb-ui-width, 100vw)" : undefined,
+            maxWidth: docked ? "var(--bb-ui-width, 100vw)" : "calc(var(--bb-ui-width, 100vw) - 16px)",
             maxHeight: "calc(var(--bb-ui-height, 100dvh) - 92px)",
             "& > .drag": { flexShrink: 0 },
             "& > .MuiCollapse-root": { overflowY: "auto" },
@@ -177,7 +196,7 @@ export function Overview({ children, mode }: IProps): React.ReactElement {
             </Button>
           </Box>
         </Box>
-        <Collapse in={expanded} className={classes.collapse}>
+        <Collapse in={expanded} className={classes.collapse} sx={docked ? { width: "100%" } : undefined}>
           {children(expanded)}
         </Collapse>
       </Paper>

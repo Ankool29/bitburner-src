@@ -47,7 +47,8 @@ import { Page, isSimplePage, Router } from "../../ui/Router";
 import { SidebarAccordion } from "./SidebarAccordion";
 import { Player } from "@player";
 import { CONSTANTS } from "../../Constants";
-import { iTutorialSteps, iTutorialNextStep, ITutorial } from "../../InteractiveTutorial";
+import { iTutorialNextStep } from "../../InteractiveTutorial";
+import { getTutorialTargetPage } from "../../ui/InteractiveTutorial/tutorialTarget";
 import { getAvailableCreatePrograms } from "../../Programs/ProgramHelpers";
 import { Settings } from "../../Settings/Settings";
 import { AugmentationName } from "@enums";
@@ -126,28 +127,7 @@ export function SidebarRoot(props: { page: Page }): React.ReactElement {
   const isSettingUpKeyBindings = useRef(false);
   useCycleRerender();
 
-  let flash: Page | null = null;
-  switch (ITutorial.currStep) {
-    case iTutorialSteps.CharacterGoToTerminalPage:
-    case iTutorialSteps.ActiveScriptsDescription:
-      flash = Page.Terminal;
-      break;
-    case iTutorialSteps.GoToCharacterStatsPage:
-      flash = Page.Stats;
-      break;
-    case iTutorialSteps.TerminalGoToActiveScriptsPage:
-      flash = Page.ActiveScripts;
-      break;
-    case iTutorialSteps.GoToHacknetNodesPage:
-      flash = Page.Hacknet;
-      break;
-    case iTutorialSteps.HacknetNodesGoToWorldPage:
-      flash = Page.City;
-      break;
-    case iTutorialSteps.WorldDescription:
-      flash = Page.Documentation;
-      break;
-  }
+  const flash = getTutorialTargetPage();
 
   const augmentationCount = Player.queuedAugmentations.length;
   const invitationsCount = Player.factionInvitations.filter((f) => !InvitationsSeen.has(f)).length;
