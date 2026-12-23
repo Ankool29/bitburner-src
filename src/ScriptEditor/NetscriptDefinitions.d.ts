@@ -114,6 +114,7 @@ interface MoneySource {
   codingcontract: number;
   corporation: number;
   crime: number;
+  darknet: number;
   gang: number;
   gang_expenses: number;
   hacking: number;
@@ -1315,6 +1316,10 @@ export interface NetscriptPort {
 
   /**
    * Check if the port is full.
+   *
+   * @deprecated
+   * Use {@link NetscriptPort.isFull | NetscriptPort.isFull} instead.
+   *
    * @remarks
    * RAM cost: 0 GB
    *
@@ -1323,13 +1328,33 @@ export interface NetscriptPort {
   full(): boolean;
 
   /**
+   * Check if the port is full.
+   * @remarks
+   * RAM cost: 0 GB
+   *
+   * @returns true if the port is full, otherwise false
+   */
+  isFull(): boolean;
+
+  /**
    * Check if the port is empty.
+   * @deprecated
+   * Use {@link NetscriptPort.isEmpty | NetscriptPort.isEmpty} instead.
    * @remarks
    * RAM cost: 0 GB
    *
    * @returns true if the port is empty, otherwise false
    */
   empty(): boolean;
+
+  /**
+   * Check if the port is empty.
+   * @remarks
+   * RAM cost: 0 GB
+   *
+   * @returns true if the port is empty, otherwise false
+   */
+  isEmpty(): boolean;
 
   /**
    * Empties all data from the port.
@@ -1341,6 +1366,9 @@ export interface NetscriptPort {
 
 /**
  * Stock market API
+ * @remarks
+ * Some parts of this API are locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+ * It will be very obvious when and how you can obtain this upgrade.
  * @public
  */
 export interface Stock {
@@ -1995,8 +2023,10 @@ export interface BitNodeBooleanOptions {
 /**
  * Singularity API
  * @remarks
- * This API requires Source-File 4 to use outside of BitNode 4. Additionally, outside of BitNode 4 the RAM cost of all these functions is multiplied by 16/4/1 based on
- * Source-File 4 levels.
+ * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+ * It will be very obvious when and how you can obtain this upgrade.
+ *
+ * Additionally, the RAM cost of functions in this namespace change based on your current BN and Source-Files.
  * @public
  */
 export interface Singularity {
@@ -2872,9 +2902,12 @@ export interface Singularity {
    * @remarks
    * RAM cost: 2 GB * 16/4/1
    *
+   * Run the "connect HOSTNAME/IP" command in the terminal.
    *
-   * Run the connect HOSTNAME/IP command in the terminal. Can only connect to neighbors.
+   * Can only connect to neighbor servers, servers with an installed backdoor, and your owned servers
+   * ({@link Server.purchasedByPlayer | purchasedByPlayer} is true).
    *
+   * @param host - Hostname/IP of the target server.
    * @returns True if the connect command was successful, false otherwise.
    */
   connect(host: string): boolean;
@@ -3050,7 +3083,8 @@ type HacknetServerHashUpgrade = _ValueOf<HacknetServerHashUpgradeEnumType>;
 /**
  * Hacknet API
  * @remarks
- * Not all these functions are immediately available.
+ * Some parts of this API are locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+ * It will be very obvious when and how you can obtain this upgrade.
  * @public
  */
 export interface Hacknet {
@@ -3538,8 +3572,8 @@ export type BladeburnerActionTypeForSleeve =
 /**
  * Bladeburner API
  * @remarks
- * You have to be employed in the Bladeburner division and be in BitNode 6/7 or have Source-File 6/7 in order to use
- * this API.
+ * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+ * It will be very obvious when and how you can obtain this upgrade.
  * @public
  */
 export interface Bladeburner {
@@ -5107,7 +5141,8 @@ export interface Darknet {
 /**
  * Gang API
  * @remarks
- * If you are not in BitNode-2, then you must have Source-File 2 in order to use this API.
+ * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+ * It will be very obvious when and how you can obtain this upgrade.
  * @public
  */
 export interface Gang {
@@ -5247,7 +5282,7 @@ export interface Gang {
   recruitMember(name: string): boolean;
 
   /**
-   * List member task names.
+   * List member task names. You can also use the GangTaskName property in {@link NSEnums | NSEnums}.
    * @remarks
    * RAM cost: 0 GB
    *
@@ -5255,7 +5290,7 @@ export interface Gang {
    *
    * @returns All valid tasks that Gang members can be assigned to.
    */
-  getTaskNames(): string[];
+  getTaskNames(): GangTaskName[];
 
   /**
    * Set gang member to task.
@@ -5269,7 +5304,7 @@ export interface Gang {
    * @param taskName - Task to assign.
    * @returns True if the Gang Member was successfully assigned to the task, false otherwise.
    */
-  setMemberTask(memberName: string, taskName: string): boolean;
+  setMemberTask(memberName: string, taskName: GangTaskName): boolean;
 
   /**
    * Get stats of a task.
@@ -5278,10 +5313,10 @@ export interface Gang {
    *
    * Get the stats of a gang task stats. This is typically used to evaluate which action should be executed next.
    *
-   * @param name -  Name of the task.
+   * @param taskName - Name of the task.
    * @returns Detailed stats of a task.
    */
-  getTaskStats(name: string): GangTaskStats;
+  getTaskStats(taskName: GangTaskName): GangTaskStats;
 
   /**
    * List equipment names.
@@ -5293,7 +5328,7 @@ export interface Gang {
    *
    * @returns Names of all Equipments/Augmentations.
    */
-  getEquipmentNames(): string[];
+  getEquipmentNames(): GangMemberUpgradeName[];
 
   /**
    * Get cost of equipment.
@@ -5308,7 +5343,7 @@ export interface Gang {
    * @param equipName - Name of equipment.
    * @returns Cost to purchase the specified Equipment/Augmentation (number). Infinity for invalid arguments
    */
-  getEquipmentCost(equipName: string): number;
+  getEquipmentCost(equipName: GangMemberUpgradeName): number;
 
   /**
    * Get type of an equipment.
@@ -5320,7 +5355,7 @@ export interface Gang {
    * @param equipName - Name of equipment.
    * @returns Type of the equipment.
    */
-  getEquipmentType(equipName: string): string;
+  getEquipmentType(equipName: GangMemberUpgradeName): string;
 
   /**
    * Get stats of an equipment.
@@ -5332,7 +5367,7 @@ export interface Gang {
    * @param equipName - Name of equipment.
    * @returns A dictionary containing the stats of the equipment.
    */
-  getEquipmentStats(equipName: string): EquipmentStats;
+  getEquipmentStats(equipName: GangMemberUpgradeName): EquipmentStats;
 
   /**
    * Purchase an equipment for a gang member.
@@ -5345,7 +5380,7 @@ export interface Gang {
    * @param equipName - Name of Equipment/Augmentation to purchase.
    * @returns True if the equipment was successfully purchased. False otherwise
    */
-  purchaseEquipment(memberName: string, equipName: string): boolean;
+  purchaseEquipment(memberName: string, equipName: GangMemberUpgradeName): boolean;
 
   /**
    * Ascend a gang member.
@@ -5674,8 +5709,11 @@ export interface GoAnalysis {
 }
 
 /**
- * Illicit and dangerous IPvGO tools. Not for the faint of heart. Requires Source-File 14.2 to use.
+ * Illicit and dangerous IPvGO tools. Not for the faint of heart.
  *
+ * @remarks
+ * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+ * It will be very obvious when and how you can obtain this upgrade.
  * @public
  */
 export interface GoCheat {
@@ -6006,7 +6044,8 @@ export interface Go {
 /**
  * Sleeve API
  * @remarks
- * If you are not in BitNode-10, then you must have Source-File 10 in order to use this API.
+ * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+ * It will be very obvious when and how you can obtain this upgrade.
  * @public
  */
 export interface Sleeve {
@@ -6306,7 +6345,8 @@ export interface Sleeve {
 /**
  * Grafting API
  * @remarks
- * This API requires Source-File 10 to use.
+ * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+ * It will be very obvious when and how you can obtain this upgrade.
  * @public
  */
 export interface Grafting {
@@ -6989,8 +7029,8 @@ interface Stanek {
    * See {@link ActiveFragment | ActiveFragment} for additional information.
    * @remarks
    * RAM cost: 0.4 GB
-   * @param rootX - Root X against which to align the top left of the fragment.
-   * @param rootY - Root Y against which to align the top left of the fragment.
+   * @param rootX - Root X against which to align the top left of the fragment. Must be a non-negative integer.
+   * @param rootY - Root Y against which to align the top left of the fragment. Must be a non-negative integer.
    * @returns Promise that lasts until the charge action is over.
    */
   chargeFragment(rootX: number, rootY: number): Promise<void>;
@@ -7025,8 +7065,8 @@ interface Stanek {
    * @remarks
    * RAM cost: 0.5 GB
    *
-   * @param rootX - Root X against which to align the top left of the fragment.
-   * @param rootY - Root Y against which to align the top left of the fragment.
+   * @param rootX - Root X against which to align the top left of the fragment. Must be a non-negative integer.
+   * @param rootY - Root Y against which to align the top left of the fragment. Must be a non-negative integer.
    * @param rotation - A non-negative integer representing the number of clockwise 90-degree turns to apply. Values
    * greater than 3 wrap around to the 0–3 range.
    * @param fragmentId - ID of the fragment to place.
@@ -7038,8 +7078,8 @@ interface Stanek {
    * @remarks
    * RAM cost: 5 GB
    *
-   * @param rootX - X against which to align the top left of the fragment.
-   * @param rootY - Y against which to align the top left of the fragment.
+   * @param rootX - X against which to align the top left of the fragment. Must be a non-negative integer.
+   * @param rootY - Y against which to align the top left of the fragment. Must be a non-negative integer.
    * @param rotation - A non-negative integer representing the number of clockwise 90-degree turns to apply. Values
    * greater than 3 wrap around to the 0–3 range.
    * @param fragmentId - ID of the fragment to place.
@@ -7051,8 +7091,8 @@ interface Stanek {
    * @remarks
    * RAM cost: 2 GB
    *
-   * @param rootX - X against which to align the top left of the fragment.
-   * @param rootY - Y against which to align the top left of the fragment.
+   * @param rootX - X against which to align the top left of the fragment. Must be a non-negative integer.
+   * @param rootY - Y against which to align the top left of the fragment. Must be a non-negative integer.
    * @returns The fragment at [rootX, rootY], if any.
    */
   getFragment(rootX: number, rootY: number): ActiveFragment | undefined;
@@ -7062,8 +7102,8 @@ interface Stanek {
    * @remarks
    * RAM cost: 0.15 GB
    *
-   * @param rootX - X against which to align the top left of the fragment.
-   * @param rootY - Y against which to align the top left of the fragment.
+   * @param rootX - X against which to align the top left of the fragment. Must be a non-negative integer.
+   * @param rootY - Y against which to align the top left of the fragment. Must be a non-negative integer.
    * @returns The fragment at [rootX, rootY], if any.
    */
   removeFragment(rootX: number, rootY: number): boolean;
@@ -7493,12 +7533,20 @@ interface UserInterface {
  */
 export interface NS {
   /**
-   * Namespace for {@link Hacknet | hacknet} functions. Some of this API contains spoilers.
+   * Namespace for {@link Hacknet | hacknet} functions. Some of this namespace contains spoilers.
+   *
+   * @remarks
+   * Some parts of this API are locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+   * It will be very obvious when and how you can obtain this upgrade.
    */
   readonly hacknet: Hacknet;
 
   /**
-   * Namespace for {@link Bladeburner | Bladeburner} functions. Contains spoilers.
+   * Namespace for {@link Bladeburner | Bladeburner} functions. This namespace contains spoilers.
+   *
+   * @remarks
+   * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+   * It will be very obvious when and how you can obtain this upgrade.
    */
   readonly bladeburner: Bladeburner;
 
@@ -7518,7 +7566,7 @@ export interface NS {
   readonly port: Port;
 
   /**
-   * Namespace for darknet functions. Contains spoilers.
+   * Namespace for darknet functions.
    */
   readonly dnet: Darknet;
 
@@ -7528,7 +7576,11 @@ export interface NS {
   readonly format: Format;
 
   /**
-   * Namespace for {@link Gang | gang} functions. Contains spoilers.
+   * Namespace for {@link Gang | gang} functions. This namespace contains spoilers.
+   *
+   * @remarks
+   * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+   * It will be very obvious when and how you can obtain this upgrade.
    */
   readonly gang: Gang;
 
@@ -7538,12 +7590,20 @@ export interface NS {
   readonly go: Go;
 
   /**
-   * Namespace for {@link Sleeve | sleeve} functions. Contains spoilers.
+   * Namespace for {@link Sleeve | sleeve} functions. This namespace contains spoilers.
+   *
+   * @remarks
+   * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+   * It will be very obvious when and how you can obtain this upgrade.
    */
   readonly sleeve: Sleeve;
 
   /**
    * Namespace for {@link Stock | stock} functions.
+   *
+   * @remarks
+   * Some parts of this API are locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+   * It will be very obvious when and how you can obtain this upgrade.
    */
   readonly stock: Stock;
 
@@ -7553,7 +7613,11 @@ export interface NS {
   readonly formulas: Formulas;
 
   /**
-   * Namespace for {@link Stanek | Stanek} functions. Contains spoilers.
+   * Namespace for {@link Stanek | Stanek} functions. This namespace contains spoilers.
+   *
+   * @remarks
+   * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+   * It will be very obvious when and how you can obtain this upgrade.
    */
   readonly stanek: Stanek;
 
@@ -7563,7 +7627,11 @@ export interface NS {
   readonly infiltration: Infiltration;
 
   /**
-   * Namespace for {@link Corporation | corporation} functions. Contains spoilers.
+   * Namespace for {@link Corporation | corporation} functions. This namespace contains spoilers.
+   *
+   * @remarks
+   * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+   * It will be very obvious when and how you can obtain this upgrade.
    */
   readonly corporation: Corporation;
 
@@ -7573,12 +7641,20 @@ export interface NS {
   readonly ui: UserInterface;
 
   /**
-   * Namespace for {@link Singularity | singularity} functions. Contains spoilers.
+   * Namespace for {@link Singularity | singularity} functions. This namespace contains spoilers.
+   *
+   * @remarks
+   * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+   * It will be very obvious when and how you can obtain this upgrade.
    */
   readonly singularity: Singularity;
 
   /**
-   * Namespace for {@link Grafting | grafting} functions. Contains spoilers.
+   * Namespace for {@link Grafting | grafting} functions. This namespace contains spoilers.
+   *
+   * @remarks
+   * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+   * It will be very obvious when and how you can obtain this upgrade.
    */
   readonly grafting: Grafting;
 
@@ -7950,13 +8026,45 @@ export interface NS {
    */
   print(...args: any[]): void;
 
-  /** Prints a ReactNode to the script logs.
+  /**
+   * Prints a ReactNode to the script logs.
    * @remarks
    * RAM cost: 0 GB
    *
-   * See {@link ReactNode} type for the acceptable values.
+   * See the {@link ReactNode} type for the acceptable values.
    *
-   * @param node - The React node to be printed. */
+   * To render a raw HTML string, use {@link https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html | dangerouslySetInnerHTML}.
+   *
+   * Be careful when processing untrusted HTML strings. You should read the linked documentation carefully.
+   *
+   * It's generally safe to use strings generated by the game (e.g., the string you get when using {@link NS.read | read}
+   * with .lit files), but do not trust arbitrary HTML strings. With untrusted HTML strings, you should sanitize them
+   * first with a library such as {@link https://github.com/cure53/DOMPurify | DOMPurify} or
+   * {@link https://developer.mozilla.org/en-US/docs/Web/API/HTML_Sanitizer_API | HTML Sanitizer API} (remember to check
+   * whether your browser supports this API).
+   *
+   * @example
+   * ```js
+   * ns.printRaw(123);
+   * ns.printRaw("foo");
+   * const safeHtmlString = ns.read("foo.lit");
+   * ns.printRaw(React.createElement("div", { dangerouslySetInnerHTML: { __html: safeHtmlString } }));
+   * const unsafeHtmlString = ns.read("some_file_i_found_on_the_internet.txt");
+   * // Do not do this
+   * // ns.printRaw(React.createElement("div", { dangerouslySetInnerHTML: { __html: unsafeHtmlString } }));
+   * // Assuming DOMPurify is imported
+   * const sanitizedHtmlString = DOMPurify.sanitize(unsafeHtmlString);
+   * ns.printRaw(React.createElement("div", { dangerouslySetInnerHTML: { __html: sanitizedHtmlString } }));
+   * ```
+   *
+   * ```jsx
+   * const safeHtmlString = ns.read("foo.lit");
+   * // This uses JSX syntax, which is only available in jsx and tsx script files.
+   * ns.printRaw(<div dangerouslySetInnerHTML={{ __html: safeHtmlString }} />);
+   * ```
+   *
+   * @param node - The React node to be printed.
+   */
   printRaw(node: ReactNode): void;
 
   /**
@@ -7997,13 +8105,45 @@ export interface NS {
    */
   tprint(...args: any[]): void;
 
-  /** Prints a ReactNode to the terminal.
+  /**
+   * Prints a ReactNode to the terminal.
    * @remarks
    * RAM cost: 0 GB
    *
-   * See {@link ReactNode} type for the acceptable values.
+   * See the {@link ReactNode} type for the acceptable values.
    *
-   * @param node - The React node to be printed. */
+   * To render a raw HTML string, use {@link https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html | dangerouslySetInnerHTML}.
+   *
+   * Be careful when processing untrusted HTML strings. You should read the linked documentation carefully.
+   *
+   * It's generally safe to use strings generated by the game (e.g., the string you get when using {@link NS.read | read}
+   * with .lit files), but do not trust arbitrary HTML strings. With untrusted HTML strings, you should sanitize them
+   * first with a library such as {@link https://github.com/cure53/DOMPurify | DOMPurify} or
+   * {@link https://developer.mozilla.org/en-US/docs/Web/API/HTML_Sanitizer_API | HTML Sanitizer API} (remember to check
+   * whether your browser supports this API).
+   *
+   * @example
+   * ```js
+   * ns.tprintRaw(123);
+   * ns.tprintRaw("foo");
+   * const safeHtmlString = ns.read("foo.lit");
+   * ns.tprintRaw(React.createElement("div", { dangerouslySetInnerHTML: { __html: safeHtmlString } }));
+   * const unsafeHtmlString = ns.read("some_file_i_found_on_the_internet.txt");
+   * // Do not do this
+   * // ns.tprintRaw(React.createElement("div", { dangerouslySetInnerHTML: { __html: unsafeHtmlString } }));
+   * // Assuming DOMPurify is imported
+   * const sanitizedHtmlString = DOMPurify.sanitize(unsafeHtmlString);
+   * ns.tprintRaw(React.createElement("div", { dangerouslySetInnerHTML: { __html: sanitizedHtmlString } }));
+   * ```
+   *
+   * ```jsx
+   * const safeHtmlString = ns.read("foo.lit");
+   * // This uses JSX syntax, which is only available in jsx and tsx script files.
+   * ns.tprintRaw(<div dangerouslySetInnerHTML={{ __html: safeHtmlString }} />);
+   * ```
+   *
+   * @param node - The React node to be printed.
+   * */
   tprintRaw(node: ReactNode): void;
 
   /**
@@ -8810,10 +8950,10 @@ export interface NS {
    * Returns a boolean denoting whether or not the specified server exists.
    *
    * @remarks RAM cost: 0.1 GB
-   * @param host - Hostname/IP of the target server. Optional. Defaults to current server if not provided.
+   * @param host - Hostname/IP of the target server.
    * @returns True if the specified server exists, and false otherwise.
    */
-  serverExists(host?: string): boolean;
+  serverExists(host: string): boolean;
 
   /**
    * Check if a file exists.
@@ -8974,7 +9114,8 @@ export interface NS {
    * This function will return the data in the specified file. If the file does not exist, an empty string will be
    * returned.
    *
-   * With literature files, the returned data is a raw HTML string.
+   * With literature files, the returned data is a raw HTML string. See {@link NS.printRaw | printRaw} and
+   * {@link NS.tprintRaw | tprintRaw} for how to print this raw HTML string.
    *
    * @param filename - Name of the file to be read.
    * @returns Data in the specified text file.
@@ -9102,38 +9243,6 @@ export interface NS {
    * @param portNumber - Port number. Must be a positive integer.
    */
   getPortHandle(portNumber: number): NetscriptPort;
-
-  /**
-   * Check if a port is full.
-   *
-   * @deprecated
-   * Use {@link Port.isFull | Port.isFull} instead
-   *
-   * @remarks
-   * RAM cost: 0 GB
-   *
-   * Returns true if the port's data queue is full, and false otherwise.
-   * Ports are shared across all hosts and contents are reset on game restart.
-   *
-   * @param portNumber - Port number. Must be a positive integer.
-   */
-  isFullPort(portNumber: number): boolean;
-
-  /**
-   * Check if a port is empty.
-   *
-   * @deprecated
-   * Use {@link Port.isEmpty | Port.isEmpty} instead
-   *
-   * @remarks
-   * RAM cost: 0 GB
-   *
-   * Returns true if the port's data queue is empty, and false otherwise.
-   * Ports are shared across all hosts and contents are reset on game restart.
-   *
-   * @param portNumber - Port number. Must be a positive integer.
-   */
-  isEmptyPort(portNumber: number): boolean;
 
   /**
    * Delete a file.
@@ -10768,6 +10877,9 @@ type CreatingCorporationCheckResult = _ValueOf<CreatingCorporationCheckResultEnu
 
 /**
  * Corporation API
+ * @remarks
+ * This API is locked until you have access to a certain Source-File upgrade, which can be obtained later in the game.
+ * It will be very obvious when and how you can obtain this upgrade.
  * @public
  */
 export interface Corporation extends WarehouseAPI, OfficeAPI {
