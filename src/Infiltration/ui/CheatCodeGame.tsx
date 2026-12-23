@@ -1,5 +1,6 @@
-import { Paper, Typography } from "@mui/material";
+import { Box, Paper, Typography } from "@mui/material";
 import React from "react";
+import { mobileMedia } from "../../ui/React/ResponsiveLayout";
 import type { Infiltration } from "../Infiltration";
 import type { CheatCodeModel } from "../model/CheatCodeModel";
 import { AugmentationName } from "@enums";
@@ -18,12 +19,13 @@ export function CheatCodeGame({ stage }: IProps): React.ReactElement {
       <Paper sx={{ display: "grid", justifyItems: "center" }}>
         <Typography variant="h4">Enter the Code!</Typography>
         <Typography variant="h4">
-          <div
-            style={{
+          <Box
+            sx={{
               display: "grid",
               gap: "2rem",
               gridTemplateColumns: `repeat(${stage.code.length}, 1fr)`,
               textAlign: "center",
+              [mobileMedia]: { gap: "0.5rem" },
             }}
           >
             {stage.code.map((arrow, i) => {
@@ -33,7 +35,7 @@ export function CheatCodeGame({ stage }: IProps): React.ReactElement {
                 </span>
               );
             })}
-          </div>
+          </Box>
         </Typography>
       </Paper>
     </>

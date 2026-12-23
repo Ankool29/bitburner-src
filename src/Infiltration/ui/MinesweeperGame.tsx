@@ -1,6 +1,8 @@
 import { Close, Flag, Report } from "@mui/icons-material";
-import { Box, Paper, Typography } from "@mui/material";
+import { Box, Paper, Typography, useMediaQuery } from "@mui/material";
 import React from "react";
+import { keysToSelect, pressKeys } from "./touchKeys";
+import { mobileMedia, mobileQuery } from "../../ui/React/ResponsiveLayout";
 import type { Infiltration } from "../Infiltration";
 import type { MinesweeperModel } from "../model/MinesweeperModel";
 import { AugmentationName } from "@enums";
@@ -12,7 +14,13 @@ interface IProps {
   stage: MinesweeperModel;
 }
 
-export function MinesweeperGame({ stage }: IProps): React.ReactElement {
+export function MinesweeperGame({ state, stage }: IProps): React.ReactElement {
+  const mobile = useMediaQuery(mobileQuery);
+  // On phones, touching a cell moves the cursor to it and selects it.
+  const selectCell = (event: React.PointerEvent, index: number) => {
+    const width = stage.minefield[0].length;
+    pressKeys(state, event, keysToSelect(stage, index % width, Math.floor(index / width)));
+  };
   const hasAugment = Player.hasAugmentation(AugmentationName.HuntOfArtemis, true);
 
   const flatGrid: { flagged?: boolean; current?: boolean; marked?: boolean }[] = [];
@@ -67,6 +75,7 @@ export function MinesweeperGame({ stage }: IProps): React.ReactElement {
             return (
               <Typography
                 key={i}
+                onPointerDown={mobile && !stage.memoryPhase ? (event) => selectCell(event, i) : undefined}
                 sx={{
                   color: color,
                   border: `2px solid ${item.current ? Settings.theme.infolight : Settings.theme.primary}`,
@@ -75,6 +84,12 @@ export function MinesweeperGame({ stage }: IProps): React.ReactElement {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
+                  [mobileMedia]: {
+                    height: "min(50px, (100vw - 90px) / 6)",
+                    width: "min(50px, (100vw - 90px) / 6)",
+                    touchAction: "none",
+                    userSelect: "none",
+                  },
                 }}
               >
                 {icon}

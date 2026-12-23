@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import type { InfiltrationStage } from "../InfiltrationStage";
 import type { Infiltration } from "../Infiltration";
 import { Player } from "@player";
-import { Button, Container, Paper, Typography } from "@mui/material";
+import { Box, Button, Container, Paper, Typography, useMediaQuery } from "@mui/material";
+import { mobileMedia, mobileQuery } from "../../ui/React/ResponsiveLayout";
+import { TouchControls } from "./TouchControls";
 import { GameTimer } from "./GameTimer";
 import { Intro } from "./Intro";
 import { IntroModel } from "../model/IntroModel";
@@ -61,6 +63,7 @@ function Progress({ results }: { results: string }): React.ReactElement {
 export function InfiltrationRoot(): React.ReactElement {
   const state = Player.infiltration;
   const [__, setRefresh] = useState(0);
+  const mobile = useMediaQuery(mobileQuery);
   const cancel = useCallback(() => state?.cancel?.(), [state]);
   // As a precaution, tear down infil if we leave the page. This covers us
   // from things like Singularity changing pages.
@@ -105,7 +108,28 @@ export function InfiltrationRoot(): React.ReactElement {
     throw new Error("Internal error: Unknown stage " + state.stage.constructor.name);
   }
   return (
-    <div style={{ display: "flex", alignItems: "center", height: "calc(100vh - 16px)" }}>
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        height: "calc(100vh - 16px)",
+        // Use the whole phone screen: the navigation is hidden during an infiltration.
+        [mobileMedia]: {
+          position: "fixed",
+          top: "var(--bb-ui-top, 0px)",
+          left: "var(--bb-ui-left, 0px)",
+          width: "var(--bb-ui-width, 100vw)",
+          height: "var(--bb-ui-height, 100dvh)",
+          p: 1,
+          pb: "calc(8px + env(safe-area-inset-bottom, 0px))",
+          boxSizing: "border-box",
+          overflowY: "auto",
+          alignItems: "stretch",
+          "& .MuiContainer-root": { px: 0, display: "flex", flexDirection: "column" },
+          "& .MuiTypography-h4": { textAlign: "center" },
+        },
+      }}
+    >
       {state.stage instanceof IntroModel ? (
         <Intro state={state} />
       ) : (
@@ -113,7 +137,7 @@ export function InfiltrationRoot(): React.ReactElement {
           <Paper sx={{ p: 1, mb: 1, display: "grid", justifyItems: "center", gap: 1 }}>
             {!(state.stage instanceof VictoryModel) && (
               <Button sx={{ width: "100%" }} onClick={cancel}>
-                Cancel Infiltration
+                {mobile ? "Abandonner l’infiltration" : "Cancel Infiltration"}
               </Button>
             )}
             <Typography variant="h5">
@@ -132,8 +156,9 @@ export function InfiltrationRoot(): React.ReactElement {
           }
 
           <StageComponent state={state} stage={state.stage} />
+          {mobile && <TouchControls state={state} />}
         </Container>
       )}
-    </div>
+    </Box>
   );
 }

@@ -1,5 +1,7 @@
-import { Paper, Typography, Box } from "@mui/material";
+import { Paper, Typography, Box, useMediaQuery } from "@mui/material";
 import React from "react";
+import { keysToSelect, pressKeys } from "./touchKeys";
+import { mobileMedia, mobileQuery } from "../../ui/React/ResponsiveLayout";
 import type { Infiltration } from "../Infiltration";
 import type { Cyberpunk2077Model } from "../model/Cyberpunk2077Model";
 import { AugmentationName } from "@enums";
@@ -17,7 +19,13 @@ interface GridItem {
   selected?: boolean;
 }
 
-export function Cyberpunk2077Game({ stage }: IProps): React.ReactElement {
+export function Cyberpunk2077Game({ state, stage }: IProps): React.ReactElement {
+  const mobile = useMediaQuery(mobileQuery);
+  // On phones, touching a cell moves the cursor to it and selects it.
+  const selectCell = (event: React.PointerEvent, index: number) => {
+    const width = stage.grid[0].length;
+    pressKeys(state, event, keysToSelect(stage, index % width, Math.floor(index / width)));
+  };
   const hasAugment = Player.hasAugmentation(AugmentationName.FloodOfPoseidon, true);
 
   const flatGrid: GridItem[] = [];
@@ -76,6 +84,7 @@ export function Cyberpunk2077Game({ stage }: IProps): React.ReactElement {
             return (
               <Typography
                 key={idx}
+                onPointerDown={mobile ? (event) => selectCell(event, idx) : undefined}
                 sx={{
                   fontSize: fontSize,
                   color: item.color,
@@ -84,6 +93,11 @@ export function Cyberpunk2077Game({ stage }: IProps): React.ReactElement {
                   border: `2px ${borderStyle} ${borderColor}`,
                   lineHeight: "unset",
                   p: item.selected ? "2px" : "4px",
+                  [mobileMedia]: {
+                    "&&&": { fontSize: "1.6rem", p: "4px 6px", backgroundColor: Settings.theme.button },
+                    touchAction: "none",
+                    userSelect: "none",
+                  },
                 }}
               >
                 {item.content}

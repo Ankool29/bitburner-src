@@ -1,4 +1,5 @@
-import { Box, Button, Container, Paper, Typography } from "@mui/material";
+import { Box, Button, Container, Paper, Typography, useMediaQuery } from "@mui/material";
+import { mobileMedia, mobileQuery } from "../../ui/React/ResponsiveLayout";
 import React, { useCallback } from "react";
 import { Settings } from "../../Settings/Settings";
 import { formatHp, formatMoney, formatNumberNoSuffix, formatPercent, formatReputation } from "../../ui/formatNumber";
@@ -14,6 +15,9 @@ import { Factions } from "../../Faction/Factions";
 import { FactionName } from "../../Faction/Enums";
 import { calculateMarketDemandMultiplier, calculateReward, MaxDifficultyForInfiltration } from "../formulas/game";
 import { useRerender } from "../../ui/React/hooks";
+
+/** The difficulty scale is 62 characters wide: shrink it to fit a phone. */
+const scaleSx = { [mobileMedia]: { "&&&": { fontSize: "min(1rem, 2.3vw)" } } };
 
 interface IProps {
   state: Infiltration;
@@ -61,6 +65,7 @@ export function Intro({ state }: IProps): React.ReactElement {
   // We need to rerender ourselves based on things that change that aren't
   // reflected in Infiltration itself.
   useRerender(1000);
+  const mobile = useMediaQuery(mobileQuery);
 
   const timestampNow = Date.now();
 
@@ -158,14 +163,14 @@ export function Intro({ state }: IProps): React.ReactElement {
           <b>Difficulty:&nbsp;</b>
           {formatNumberNoSuffix(state.startingDifficulty * (100 / MaxDifficultyForInfiltration))} / 100
         </Typography>
-        <Typography sx={{ lineHeight: "1em", whiteSpace: "pre" }}>
+        <Typography sx={{ lineHeight: "1em", whiteSpace: "pre", ...scaleSx }}>
           [{coloredArrow(state.startingDifficulty)}]
         </Typography>
         <Typography
-          sx={{ lineHeight: "1em", whiteSpace: "pre" }}
+          sx={{ lineHeight: "1em", whiteSpace: "pre", ...scaleSx }}
         >{`▲            ▲            ▲            ▲           ▲`}</Typography>
         <Typography
-          sx={{ lineHeight: "1em", whiteSpace: "pre" }}
+          sx={{ lineHeight: "1em", whiteSpace: "pre", ...scaleSx }}
         >{`  Trivial       Normal        Hard        Brutal    Impossible`}</Typography>
 
         {warningMessage && (
@@ -191,14 +196,20 @@ export function Intro({ state }: IProps): React.ReactElement {
               <br />
               It might take you a few tries to get used to them.
             </li>
-            <li>No game requires use of the mouse.</li>
-            <li>
-              <b>Spacebar</b> is the default action/confirm button.
-            </li>
-            <li>
-              The <b>arrow keys</b> and <b>WASD</b> can be used interchangeably.
-            </li>
-            <li>Sometimes the rest of the keyboard is used.</li>
+            {mobile ? (
+              <li>Tout se joue au doigt : les commandes et une consigne en français s’affichent en bas de l’écran.</li>
+            ) : (
+              <>
+                <li>No game requires use of the mouse.</li>
+                <li>
+                  <b>Spacebar</b> is the default action/confirm button.
+                </li>
+                <li>
+                  The <b>arrow keys</b> and <b>WASD</b> can be used interchangeably.
+                </li>
+                <li>Sometimes the rest of the keyboard is used.</li>
+              </>
+            )}
           </Typography>
         </ul>
 

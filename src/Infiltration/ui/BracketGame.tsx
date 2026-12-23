@@ -1,5 +1,6 @@
 import { Paper, Typography } from "@mui/material";
 import React from "react";
+import { mobileMedia } from "../../ui/React/ResponsiveLayout";
 import type { Infiltration } from "../Infiltration";
 import type { BracketModel } from "../model/BracketModel";
 import { BlinkingCursor } from "./BlinkingCursor";
@@ -14,7 +15,7 @@ export function BracketGame({ stage }: IProps): React.ReactElement {
     <>
       <Paper sx={{ display: "grid", justifyItems: "center" }}>
         <Typography variant="h4">Close the brackets</Typography>
-        <Typography style={{ fontSize: "5em" }}>
+        <Typography sx={{ "&&&": { fontSize: "5em", [mobileMedia]: { fontSize: "min(3rem, 11vw)" } } }}>
           {`${stage.left}${stage.right}`}
           <BlinkingCursor />
         </Typography>

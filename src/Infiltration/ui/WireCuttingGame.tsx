@@ -1,7 +1,8 @@
 import React from "react";
+import { mobileMedia, mobileQuery } from "../../ui/React/ResponsiveLayout";
 import type { Infiltration } from "../Infiltration";
 import type { WireCuttingModel } from "../model/WireCuttingModel";
-import { Box, Paper, Typography } from "@mui/material";
+import { Box, Paper, Typography, useMediaQuery } from "@mui/material";
 import { AugmentationName } from "@enums";
 import { Player } from "@player";
 
@@ -11,6 +12,7 @@ interface IProps {
 }
 
 export function WireCuttingGame({ stage }: IProps): React.ReactElement {
+  const mobile = useMediaQuery(mobileQuery);
   const hasAugment = Player.hasAugmentation(AugmentationName.KnowledgeOfApollo, true);
   // Okabe-Ito "Reddish Purple"
   const wrongWireColor = "#CC79A7";
@@ -18,7 +20,7 @@ export function WireCuttingGame({ stage }: IProps): React.ReactElement {
     <>
       <Paper sx={{ display: "grid", justifyItems: "center", pb: 1, background: "black" }}>
         <Typography variant="h4" sx={{ width: "75%", textAlign: "center", color: "white" }}>
-          Cut the wires with the following properties! (keyboard 1 to 9)
+          {mobile ? "Cut the wires!" : "Cut the wires with the following properties! (keyboard 1 to 9)"}
         </Typography>
         {stage.questions.map((question, i) => (
           <Typography
@@ -37,6 +39,12 @@ export function WireCuttingGame({ stage }: IProps): React.ReactElement {
             columnGap: 3,
             justifyItems: "center",
             padding: "10px 20px",
+            [mobileMedia]: {
+              width: "100%",
+              columnGap: "4px",
+              padding: 0,
+              "& .MuiTypography-root": { fontSize: "0.85rem", lineHeight: 1.1 },
+            },
           }}
         >
           {Array.from({ length: stage.wires.length }, (_, i) => {
