@@ -1,3 +1,4 @@
+import { filterSuggestionsWhileComposing } from "./mobileSuggestions";
 import { mobileQuery as mobileLayoutQuery } from "../../ui/React/ResponsiveLayout";
 import React, { useEffect, useRef } from "react";
 
@@ -76,6 +77,8 @@ export function Editor({ onMount, onChange, onUnmount }: EditorProps) {
           minimap: { enabled: false },
           wordWrap: "on",
           scrollBeyondLastLine: false,
+          // Only keep suggestions that contain the typed letters in the same order.
+          suggest: { filterGraceful: false },
           padding: { top: 8, bottom: 8 },
           scrollbar: { horizontal: "hidden", verticalScrollbarSize: 12 },
         });
@@ -85,6 +88,7 @@ export function Editor({ onMount, onChange, onUnmount }: EditorProps) {
           minimap: optionsRef.current.minimap,
           wordWrap: optionsRef.current.wordWrap,
           scrollBeyondLastLine: true,
+          suggest: { filterGraceful: true },
           padding: { top: 0, bottom: 0 },
           scrollbar: { horizontal: "auto", verticalScrollbarSize: 14 },
         });
@@ -92,6 +96,9 @@ export function Editor({ onMount, onChange, onUnmount }: EditorProps) {
     };
     applyMobileEditorOptions();
     mobileQuery.addEventListener("change", applyMobileEditorOptions);
+
+    // Disposed together with the editor.
+    filterSuggestionsWhileComposing(editorRef.current, () => mobileQuery.matches);
 
     // After initializing monaco editor
     onMount(editorRef.current);

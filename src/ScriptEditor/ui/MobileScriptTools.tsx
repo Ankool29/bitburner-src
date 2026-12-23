@@ -58,6 +58,8 @@ export function MobileScriptTools({ editor, ram, onSave, onRun, showMore, onTogg
       insertMobileText(editor, shortcut, 1);
     } else {
       insertMobileText(editor, shortcut === "await" ? "await " : shortcut);
+      // Typing the dot opens the list of functions: the button must do the same.
+      if (shortcut === "ns.") editor.trigger("mobile-script-tools", "editor.action.triggerSuggest", { auto: true });
     }
   };
 
