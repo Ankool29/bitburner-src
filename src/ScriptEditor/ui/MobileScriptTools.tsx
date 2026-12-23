@@ -7,10 +7,13 @@ import { hasScriptExtension, isLegacyScript } from "../../Paths/ScriptFilePath";
 import { ITutorial, iTutorialSteps } from "../../InteractiveTutorial";
 import { dialogBoxCreate } from "../../ui/React/DialogBox";
 import { insertMobileText } from "./mobileEditorActions";
+import { useScriptErrors } from "./scriptErrors";
 import { mobileInstructions } from "./mobileInstructions";
 
 interface Props {
   editor: editor.IStandaloneCodeEditor | null;
+  /** RAM cost of the script, shown when it has no error. */
+  ram: string;
   onSave: () => Promise<void>;
   onRun: () => Promise<void>;
   showMore: boolean;
@@ -19,11 +22,12 @@ interface Props {
 
 const shortcuts = ["Tab", "()", "{}", "[]", ";", "ns.", "await"] as const;
 
-export function MobileScriptTools({ editor, onSave, onRun, showMore, onToggleMore }: Props) {
+export function MobileScriptTools({ editor, ram, onSave, onRun, showMore, onToggleMore }: Props) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(mobileInstructions[0]);
   const [composing, setComposing] = useState(false);
   const [script, setScript] = useState(false);
+  const errors = useScriptErrors(editor);
 
   useEffect(() => {
     if (!editor) return;
@@ -57,6 +61,18 @@ export function MobileScriptTools({ editor, onSave, onRun, showMore, onToggleMor
     }
   };
 
+  const history = (action: "undo" | "redo") => {
+    if (!editor || composing) return;
+    editor.focus();
+    editor.trigger("mobile-script-tools", action, null);
+  };
+  const goToError = () => {
+    if (!editor || errors.length === 0) return;
+    const position = { lineNumber: errors[0].line, column: errors[0].column };
+    editor.setPosition(position);
+    editor.revealPositionInCenter(position);
+    editor.focus();
+  };
   const inTutorial = ITutorial.isRunning && ITutorial.currStep === iTutorialSteps.ScriptEditorEditAndSave;
   const paste = async (replaceAll: boolean) => {
     if (!editor || composing) return;
@@ -81,10 +97,51 @@ export function MobileScriptTools({ editor, onSave, onRun, showMore, onToggleMor
         borderTop: 1,
         borderColor: "primary.main",
         bgcolor: "background.paper",
-        "& .MuiButton-root": { minHeight: 44, flexShrink: 0 },
+        // Every row fits the screen: no button is hidden behind a horizontal scroll.
+        "&& .MuiButton-root": { minWidth: 0, minHeight: 44, px: 0.25, fontSize: "0.8rem", textTransform: "none" },
       }}
     >
-      <Box role="toolbar" aria-label="Raccourcis de saisie" sx={{ display: "flex", overflowX: "auto" }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 4rem 7rem", alignItems: "center" }}>
+        {errors.length > 0 ? (
+          <Button
+            onClick={goToError}
+            sx={{ "&&&": { justifyContent: "flex-start", textAlign: "left", color: "warning.main", px: 1 } }}
+          >
+            Ligne {errors[0].line} : {errors[0].message}
+            {errors.length > 1 && ` (+${errors.length - 1})`}
+          </Button>
+        ) : (
+          <Typography variant="body2" sx={{ px: 1 }}>
+            {ram.replace("RAM:", "RAM :")}
+          </Typography>
+        )}
+        <Button
+          aria-expanded={open}
+          aria-controls="mobile-netscript-guide"
+          onPointerDown={keepEditorFocus}
+          onClick={() => {
+            if (!open && showMore) onToggleMore();
+            setOpen((value) => !value);
+          }}
+        >
+          {open ? "Fermer" : "Aide"}
+        </Button>
+        <Button
+          aria-expanded={showMore}
+          aria-controls="mobile-editor-more"
+          onClick={() => {
+            if (!showMore) setOpen(false);
+            onToggleMore();
+          }}
+        >
+          {showMore ? "Fermer" : "Plus d’outils"}
+        </Button>
+      </Box>
+      <Box
+        role="toolbar"
+        aria-label="Raccourcis de saisie"
+        sx={{ display: "grid", gridTemplateColumns: `repeat(${shortcuts.length}, minmax(0, 1fr))` }}
+      >
         {shortcuts.map((shortcut) => (
           <Button
             key={shortcut}
@@ -102,35 +159,32 @@ export function MobileScriptTools({ editor, onSave, onRun, showMore, onToggleMor
           Tout remplacer par la copie
         </Button>
       )}
-      <Box sx={{ display: "flex", overflowX: "auto" }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
+        <Button disabled={disabled} onPointerDown={keepEditorFocus} onClick={() => history("undo")}>
+          Annuler
+        </Button>
+        <Button disabled={disabled} onPointerDown={keepEditorFocus} onClick={() => history("redo")}>
+          Rétablir
+        </Button>
         <Button disabled={disabled} onPointerDown={keepEditorFocus} onClick={() => void paste(false)}>
           Coller
-        </Button>
-        <Button
-          aria-expanded={open}
-          aria-controls="mobile-netscript-guide"
-          onPointerDown={keepEditorFocus}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? "Masquer le guide" : "Instructions"}
         </Button>
         <Button onClick={() => void onSave().catch(console.error)}>Sauver</Button>
         <Button disabled={!script} onClick={() => void onRun().catch(console.error)}>
           Exécuter
         </Button>
-        <Button onClick={() => openDocumentationPopUp(defaultNsApiPage)}>Documentation</Button>
-        <Button aria-expanded={showMore} aria-controls="mobile-editor-more" onClick={onToggleMore}>
-          Autres outils
-        </Button>
       </Box>
       <Collapse in={open}>
         <Box id="mobile-netscript-guide" sx={{ maxHeight: "min(28dvh, 210px)", overflowY: "auto", px: 1 }}>
-          <Box sx={{ display: "flex", overflowX: "auto" }} aria-label="Instructions Netscript courantes">
+          <Box
+            sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, pt: 0.5 }}
+            aria-label="Instructions Netscript courantes"
+          >
             {mobileInstructions.map((instruction) => (
               <Button
                 key={instruction.name}
                 aria-pressed={selected.name === instruction.name}
-                variant={selected.name === instruction.name ? "outlined" : "text"}
+                sx={selected.name === instruction.name ? { "&&&": { outline: "1px solid" } } : undefined}
                 onPointerDown={keepEditorFocus}
                 onClick={() => setSelected(instruction)}
               >
@@ -141,12 +195,14 @@ export function MobileScriptTools({ editor, onSave, onRun, showMore, onToggleMor
           <Typography variant="body2" role="status">
             {selected.category} — {selected.description}
           </Typography>
-          <Box component="pre" sx={{ my: 0.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+          <Box
+            component="pre"
+            sx={{ my: 0.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "warning.main" }}
+          >
             {selected.code}
           </Box>
           <Typography variant="caption" display="block">
-            Exemple pour NS2 avec un objet nommé ns. Placez les appels await dans une fonction async. L’insertion
-            remplace la sélection ; adaptez le paramètre sélectionné.
+            « ns » est la boîte à outils du jeu. « await » fait attendre la fin de la commande avant de continuer.
           </Typography>
           <Button
             disabled={disabled || !script}
@@ -162,6 +218,7 @@ export function MobileScriptTools({ editor, onSave, onRun, showMore, onToggleMor
           <Button onClick={() => openDocumentationPopUp(`nsDoc/bitburner.ns.${selected.name}.md`)}>
             Aide complète
           </Button>
+          <Button onClick={() => openDocumentationPopUp(defaultNsApiPage)}>Toute la documentation</Button>
           {!script && (
             <Typography variant="caption">L’insertion Netscript nécessite un fichier JS ou TS moderne.</Typography>
           )}

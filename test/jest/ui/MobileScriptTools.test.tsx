@@ -7,6 +7,8 @@ import { insertMobileText } from "../../../src/ScriptEditor/ui/mobileEditorActio
 import { openDocumentationPopUp } from "../../../src/Documentation/root";
 
 jest.mock("../../../src/ScriptEditor/ui/mobileEditorActions", () => ({ insertMobileText: jest.fn() }));
+let mockErrors: { line: number; column: number; message: string }[] = [];
+jest.mock("../../../src/ScriptEditor/ui/scriptErrors", () => ({ useScriptErrors: () => mockErrors }));
 jest.mock("../../../src/Documentation/root", () => ({ openDocumentationPopUp: jest.fn() }));
 jest.mock("../../../src/ui/React/Documentation", () => ({ defaultNsApiPage: "nsDoc/bitburner.ns.md" }));
 
@@ -31,6 +33,7 @@ describe("Mobile script tools", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockErrors = [];
     path = "/home/test.js";
     codeEditor = {
       getModel: () => ({ uri: { path } }),
@@ -53,7 +56,14 @@ describe("Mobile script tools", () => {
     document.body.appendChild(container);
     act(() => {
       ReactDOM.render(
-        <MobileScriptTools editor={codeEditor} onSave={save} onRun={run} showMore={false} onToggleMore={jest.fn()} />,
+        <MobileScriptTools
+          editor={codeEditor}
+          ram="RAM: 1.70GB"
+          onSave={save}
+          onRun={run}
+          showMore={false}
+          onToggleMore={jest.fn()}
+        />,
         container,
       );
     });
@@ -77,7 +87,7 @@ describe("Mobile script tools", () => {
   });
 
   it("shows help before explicit insertion and selects the example parameter", () => {
-    click("Instructions");
+    click("Aide");
     click("sleep()");
     expect(container.textContent).toContain("1000 ms = 1 seconde");
     expect(insertMobileText).not.toHaveBeenCalled();
@@ -114,9 +124,26 @@ describe("Mobile script tools", () => {
   it("uses existing save/run handlers and internal documentation", () => {
     click("Sauver");
     click("Exécuter");
-    click("Documentation");
+    click("Aide");
+    click("Toute la documentation");
     expect(save).toHaveBeenCalledTimes(1);
     expect(run).toHaveBeenCalledTimes(1);
     expect(openDocumentationPopUp).toHaveBeenCalledWith("nsDoc/bitburner.ns.md");
+  });
+
+  it("undoes and redoes through the editor history", () => {
+    click("Annuler");
+    expect(trigger).toHaveBeenCalledWith("mobile-script-tools", "undo", null);
+    click("Rétablir");
+    expect(trigger).toHaveBeenCalledWith("mobile-script-tools", "redo", null);
+    expect(container.textContent).toContain("RAM : 1.70GB");
+  });
+
+  it("shows the first error instead of the RAM", () => {
+    mockErrors = [{ line: 4, column: 2, message: "il manque « } »" }];
+    act(() => changeModel());
+    click("Aide");
+    expect(container.textContent).toContain("Ligne 4 : il manque « } »");
+    expect(container.textContent).not.toContain("RAM :");
   });
 });

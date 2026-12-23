@@ -24,6 +24,8 @@ import { GetServer } from "../../Server/AllServers";
 import { PromptEvent } from "../../ui/UIEventEmitter";
 
 import { useRerender } from "../../ui/React/hooks";
+import { SnackbarEvents } from "../../ui/React/Snackbar";
+import { ToastVariant } from "@enums";
 
 import { isUnsavedFile, getServerCode, makeModel, saveScript } from "./utils";
 import { OpenScript } from "./OpenScript";
@@ -192,7 +194,7 @@ function Root(props: IProps): React.ReactElement {
     [reloadModelOfCurrentScript],
   );
 
-  const { options, showRAMError, updateRAM, startUpdatingRAM, finishUpdatingRAM } = useScriptEditorContext();
+  const { ram, options, showRAMError, updateRAM, startUpdatingRAM, finishUpdatingRAM } = useScriptEditorContext();
 
   const decorations = useRef<monaco.editor.IEditorDecorationsCollection | undefined>();
 
@@ -269,6 +271,14 @@ function Root(props: IProps): React.ReactElement {
       return;
     }
     startWorkerScript(result.runningScript, server);
+    if (window.matchMedia(mobileQuery).matches) {
+      // The terminal is not visible next to the editor on phones.
+      SnackbarEvents.emit(
+        `${currentScript.path} lancé : touche « Scripts » pour le suivre`,
+        ToastVariant.SUCCESS,
+        3000,
+      );
+    }
   }, [save]);
 
   useEffect(() => {
@@ -665,7 +675,14 @@ function Root(props: IProps): React.ReactElement {
         {mobile && (
           <MobileScriptTools
             editor={mountedEditor}
-            onSave={save}
+            ram={ram}
+            onSave={async () => {
+              await save();
+              const index = currentTabIndex();
+              if (currentScript && index !== undefined && index >= 0 && !isUnsavedFile(openScripts, index)) {
+                SnackbarEvents.emit(`${currentScript.path} sauvegardé`, ToastVariant.SUCCESS, 2000);
+              }
+            }}
             onRun={run}
             showMore={showMoreTools}
             onToggleMore={() => setShowMoreTools((value) => !value)}

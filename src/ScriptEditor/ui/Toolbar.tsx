@@ -9,6 +9,7 @@ import TableRow from "@mui/material/TableRow";
 import TableBody from "@mui/material/TableBody";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
+import useMediaQuery from "@mui/material/useMediaQuery";
 
 import SettingsIcon from "@mui/icons-material/Settings";
 import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
@@ -17,6 +18,7 @@ import { makeTheme } from "./themes";
 
 import { Modal } from "../../ui/React/Modal";
 import { Page, Router } from "../../ui/Router";
+import { mobileQuery } from "../../ui/React/ResponsiveLayout";
 import { useBoolean } from "../../ui/React/hooks";
 import { Settings } from "../../Settings/Settings";
 import { OptionsModal, OptionsModalProps } from "./OptionsModal";
@@ -37,6 +39,7 @@ interface IProps {
 }
 
 export function Toolbar({ editor, onSave, onRun, onBeautify }: IProps) {
+  const mobile = useMediaQuery(mobileQuery);
   const [ramInfoOpen, { on: openRAMInfo, off: closeRAMInfo }] = useBoolean(false);
   const [optionsOpen, { on: openOptions, off: closeOptions }] = useBoolean(false);
 
@@ -72,52 +75,65 @@ export function Toolbar({ editor, onSave, onRun, onBeautify }: IProps) {
             onBeautify().catch((error) => console.error(error));
           }}
         >
-          Beautify
+          {mobile ? "Mettre en forme" : "Beautify"}
         </Button>
         <Button
           color="error"
           startIcon={<DeleteSweepIcon />}
           disabled={!editor || editor.getValue().length === 0}
           onClick={() => {
-            if (editor && window.confirm("Effacer tout le contenu de ce script ? Cette action ne supprimera pas le fichier.")) {
-              editor.setValue("");
+            if (
+              editor &&
+              window.confirm("Effacer tout le contenu de ce script ? Cette action ne supprimera pas le fichier.")
+            ) {
+              const model = editor.getModel();
+              if (!model) return;
+              // A normal edit, unlike setValue, can be undone.
+              editor.pushUndoStop();
+              editor.executeEdits("clear-script", [{ range: model.getFullModelRange(), text: "" }]);
+              editor.pushUndoStop();
               editor.focus();
             }
           }}
         >
-          Effacer
+          {mobile ? "Tout effacer" : "Effacer"}
         </Button>
         <Button
           color={isUpdatingRAM ? "secondary" : "primary"}
           sx={{ mx: 1, whiteSpace: "nowrap" }}
           onClick={openRAMInfo}
         >
-          {ram}
+          {mobile ? "Détail de la RAM" : ram}
         </Button>
-        <Tooltip title={parseKeyCombinationsToString(CurrentKeyBindings[ScriptEditorAction.Save])}>
-          <Button
-            onClick={() => {
-              onSave().catch((error) => console.error(error));
-            }}
-          >
-            Save
-          </Button>
-        </Tooltip>
-        <Tooltip title={parseKeyCombinationsToString(CurrentKeyBindings[ScriptEditorAction.GoToTerminal])}>
-          <Button sx={{ mx: 1 }} onClick={() => Router.toPage(Page.Terminal)}>
-            Terminal
-          </Button>
-        </Tooltip>
-        <Tooltip title={parseKeyCombinationsToString(CurrentKeyBindings[ScriptEditorAction.Run])}>
-          <Button
-            sx={{ mr: 1 }}
-            onClick={() => {
-              onRun().catch((error) => console.error(error));
-            }}
-          >
-            Run
-          </Button>
-        </Tooltip>
+        {/* On phones these actions already have their own buttons. */}
+        {!mobile && (
+          <>
+            <Tooltip title={parseKeyCombinationsToString(CurrentKeyBindings[ScriptEditorAction.Save])}>
+              <Button
+                onClick={() => {
+                  onSave().catch((error) => console.error(error));
+                }}
+              >
+                Save
+              </Button>
+            </Tooltip>
+            <Tooltip title={parseKeyCombinationsToString(CurrentKeyBindings[ScriptEditorAction.GoToTerminal])}>
+              <Button sx={{ mx: 1 }} onClick={() => Router.toPage(Page.Terminal)}>
+                Terminal
+              </Button>
+            </Tooltip>
+            <Tooltip title={parseKeyCombinationsToString(CurrentKeyBindings[ScriptEditorAction.Run])}>
+              <Button
+                sx={{ mr: 1 }}
+                onClick={() => {
+                  onRun().catch((error) => console.error(error));
+                }}
+              >
+                Run
+              </Button>
+            </Tooltip>
+          </>
+        )}
         <DocumentationAutocomplete
           sx={{ marginRight: "10px", maxWidth: "100%", flex: { xs: "1 1 100%", sm: "0 0 auto" } }}
           onChange={(path, external) => {

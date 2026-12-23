@@ -6,10 +6,12 @@ import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
+import useMediaQuery from "@mui/material/useMediaQuery";
 
 import CloseIcon from "@mui/icons-material/Close";
 import SearchIcon from "@mui/icons-material/Search";
 
+import { mobileQuery } from "../../ui/React/ResponsiveLayout";
 import { useBoolean, useRerender } from "../../ui/React/hooks";
 import { Settings } from "../../Settings/Settings";
 
@@ -34,6 +36,9 @@ export function Tabs({ scripts, currentScript, onTabClick, onTabClose, onTabUpda
   const [isSearchTooltipOpen, { on: openSearchTooltip, off: closeSearchTooltip }] = useBoolean(false);
   const [searchExpanded, setSearchExpanded] = useState(false);
   const rerender = useRerender();
+  const mobile = useMediaQuery(mobileQuery);
+  // On phones, leave the room to the tabs until there are enough of them to need a search.
+  const showSearch = !mobile || searchExpanded || scripts.length > 3;
 
   const filteredScripts = Object.values(scripts)
     .map((script, originalIndex) => ({ script, originalIndex }))
@@ -66,36 +71,38 @@ export function Tabs({ scripts, currentScript, onTabClick, onTabClose, onTabUpda
 
   return (
     <Box display="flex" flexGrow="0" flexDirection="row" alignItems="center">
-      <Tooltip
-        title={"Search Open Scripts"}
-        open={isSearchTooltipOpen}
-        onOpen={openSearchTooltip}
-        onClose={closeSearchTooltip}
-      >
-        <span style={{ marginRight: 5 }}>
-          {searchExpanded ? (
-            <TextField
-              value={filter}
-              onChange={handleFilterChange}
-              autoFocus
-              sx={{ minWidth: searchWidth, maxWidth: searchWidth }}
-              InputProps={{
-                startAdornment: <SearchIcon />,
-                spellCheck: false,
-                endAdornment: (
-                  <IconButton onClick={toggleSearch}>
-                    <CloseIcon />
-                  </IconButton>
-                ),
-              }}
-            />
-          ) : (
-            <Button onClick={toggleSearch}>
-              <SearchIcon />
-            </Button>
-          )}
-        </span>
-      </Tooltip>
+      {showSearch && (
+        <Tooltip
+          title={"Search Open Scripts"}
+          open={isSearchTooltipOpen && !mobile}
+          onOpen={openSearchTooltip}
+          onClose={closeSearchTooltip}
+        >
+          <span style={{ marginRight: 5 }}>
+            {searchExpanded ? (
+              <TextField
+                value={filter}
+                onChange={handleFilterChange}
+                autoFocus
+                sx={{ minWidth: searchWidth, maxWidth: searchWidth }}
+                InputProps={{
+                  startAdornment: <SearchIcon />,
+                  spellCheck: false,
+                  endAdornment: (
+                    <IconButton onClick={toggleSearch}>
+                      <CloseIcon />
+                    </IconButton>
+                  ),
+                }}
+              />
+            ) : (
+              <Button onClick={toggleSearch}>
+                <SearchIcon />
+              </Button>
+            )}
+          </span>
+        </Tooltip>
+      )}
       <DragDropContext onDragEnd={onDragEnd}>
         <Droppable droppableId="tabs" direction="horizontal">
           {(provided, snapshot) => (
