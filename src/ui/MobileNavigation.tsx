@@ -151,6 +151,7 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
   return (
     <>
       <Paper
+        className="bb-mobile-navigation"
         elevation={8}
         sx={{
           display: "none",

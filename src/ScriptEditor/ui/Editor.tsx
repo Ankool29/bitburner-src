@@ -79,7 +79,11 @@ export function Editor({ onMount, onChange, onUnmount }: EditorProps) {
           scrollBeyondLastLine: false,
           // Only keep suggestions that contain the typed letters in the same order.
           suggest: { filterGraceful: false },
-          padding: { top: 8, bottom: 8 },
+          padding: { top: 4, bottom: 4 },
+          // Narrow margin: the width is for the code.
+          lineNumbersMinChars: 2,
+          lineDecorationsWidth: 4,
+          folding: false,
           scrollbar: { horizontal: "hidden", verticalScrollbarSize: 12 },
         });
       } else {
@@ -90,6 +94,9 @@ export function Editor({ onMount, onChange, onUnmount }: EditorProps) {
           scrollBeyondLastLine: true,
           suggest: { filterGraceful: true },
           padding: { top: 0, bottom: 0 },
+          lineNumbersMinChars: 5,
+          lineDecorationsWidth: 10,
+          folding: true,
           scrollbar: { horizontal: "auto", verticalScrollbarSize: 14 },
         });
       }

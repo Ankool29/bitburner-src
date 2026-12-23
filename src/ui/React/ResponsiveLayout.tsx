@@ -110,6 +110,8 @@ export function ResponsiveLayout() {
         [mobileMedia]: {
           html: { fontSize: "var(--bb-ui-font-size, 16px)", overflowX: "hidden" },
           body: { fontSize: "var(--bb-ui-font-size, 16px)", overflowX: "hidden" },
+          // Set by the script editor while the phone keyboard is open.
+          "html[data-bb-typing] .bb-mobile-navigation": { display: "none" },
           "#root": { width: "100%", minWidth: 0, maxWidth: "100%" },
           "body .bb-responsive-page": { minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" },
           "body .MuiTypography-root": { overflowWrap: "anywhere", lineHeight: 1.5 },

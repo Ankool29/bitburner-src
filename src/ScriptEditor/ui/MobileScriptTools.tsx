@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Box, Button, Collapse, Typography } from "@mui/material";
+import ContentPasteIcon from "@mui/icons-material/ContentPaste";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import RedoIcon from "@mui/icons-material/Redo";
+import SaveIcon from "@mui/icons-material/Save";
+import UndoIcon from "@mui/icons-material/Undo";
 import type { editor } from "monaco-editor";
 import { openDocumentationPopUp } from "../../Documentation/root";
 import { defaultNsApiPage } from "../../ui/React/Documentation";
@@ -15,15 +20,27 @@ interface Props {
   editor: editor.IStandaloneCodeEditor | null;
   /** RAM cost of the script, shown when it has no error. */
   ram: string;
+  /** The phone keyboard is open: use as little room as possible. */
+  typing: boolean;
   onSave: () => Promise<void>;
   onRun: () => Promise<void>;
   showMore: boolean;
   onToggleMore: () => void;
 }
 
+/** Shorten a long error; touching it still leads to the right line. */
+const twoLines = {
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical",
+  WebkitLineClamp: "2",
+  overflow: "hidden",
+  fontSize: "0.72rem",
+  lineHeight: 1.2,
+} as const;
+
 const shortcuts = ["Tab", "()", "{}", "[]", ";", "ns.", "await"] as const;
 
-export function MobileScriptTools({ editor, ram, onSave, onRun, showMore, onToggleMore }: Props) {
+export function MobileScriptTools({ editor, ram, typing, onSave, onRun, showMore, onToggleMore }: Props) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(mobileInstructions[0]);
   const [composing, setComposing] = useState(false);
@@ -93,6 +110,28 @@ export function MobileScriptTools({ editor, ram, onSave, onRun, showMore, onTogg
     insertMobileText(editor, text);
   };
 
+  const actions = [
+    { label: "Annuler", icon: <UndoIcon />, disabled, onClick: () => history("undo") },
+    { label: "Rétablir", icon: <RedoIcon />, disabled, onClick: () => history("redo") },
+    { label: "Coller", icon: <ContentPasteIcon />, disabled, onClick: () => void paste(false) },
+    { label: "Sauver", icon: <SaveIcon />, disabled: false, onClick: () => void onSave().catch(console.error) },
+    { label: "Exécuter", icon: <PlayArrowIcon />, disabled: !script, onClick: () => void onRun().catch(console.error) },
+  ];
+  // The same icons are shown with their names while the keyboard is closed, so that they are easy to learn.
+  const actionButtons = actions.map(({ label, icon, disabled, onClick }) => (
+    <Button
+      key={label}
+      aria-label={label}
+      disabled={disabled}
+      onPointerDown={keepEditorFocus}
+      onClick={onClick}
+      sx={{ "&&&": { flexDirection: "column", fontSize: "0.72rem", lineHeight: 1.2, "& svg": { fontSize: "1.3rem" } } }}
+    >
+      {icon}
+      {!typing && label}
+    </Button>
+  ));
+
   return (
     <Box
       aria-label="Outils tactiles de l’éditeur"
@@ -102,44 +141,65 @@ export function MobileScriptTools({ editor, ram, onSave, onRun, showMore, onTogg
         borderColor: "primary.main",
         bgcolor: "background.paper",
         // Every row fits the screen: no button is hidden behind a horizontal scroll.
-        "&& .MuiButton-root": { minWidth: 0, minHeight: 44, px: 0.25, fontSize: "0.8rem", textTransform: "none" },
+        "&& .MuiButton-root": {
+          minWidth: 0,
+          minHeight: typing ? 38 : 44,
+          p: 0.25,
+          fontSize: "0.8rem",
+          textTransform: "none",
+        },
       }}
     >
-      <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 4rem 7rem", alignItems: "center" }}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: typing ? "minmax(0, 1fr) repeat(5, 42px)" : "minmax(0, 1fr) 4rem 7rem",
+          alignItems: "center",
+        }}
+      >
         {errors.length > 0 ? (
           <Button
+            onPointerDown={keepEditorFocus}
             onClick={goToError}
             sx={{ "&&&": { justifyContent: "flex-start", textAlign: "left", color: "warning.main", px: 1 } }}
           >
-            Ligne {errors[0].line} : {errors[0].message}
-            {errors.length > 1 && ` (+${errors.length - 1})`}
+            <Box component="span" sx={typing ? twoLines : undefined}>
+              Ligne {errors[0].line} : {errors[0].message}
+              {errors.length > 1 && ` (+${errors.length - 1})`}
+            </Box>
           </Button>
         ) : (
           <Typography variant="body2" sx={{ px: 1 }}>
             {ram.replace("RAM:", "RAM :")}
           </Typography>
         )}
-        <Button
-          aria-expanded={open}
-          aria-controls="mobile-netscript-guide"
-          onPointerDown={keepEditorFocus}
-          onClick={() => {
-            if (!open && showMore) onToggleMore();
-            setOpen((value) => !value);
-          }}
-        >
-          {open ? "Fermer" : "Aide"}
-        </Button>
-        <Button
-          aria-expanded={showMore}
-          aria-controls="mobile-editor-more"
-          onClick={() => {
-            if (!showMore) setOpen(false);
-            onToggleMore();
-          }}
-        >
-          {showMore ? "Fermer" : "Plus d’outils"}
-        </Button>
+        {typing ? (
+          actionButtons
+        ) : (
+          <>
+            <Button
+              aria-expanded={open}
+              aria-controls="mobile-netscript-guide"
+              onPointerDown={keepEditorFocus}
+              onClick={() => {
+                if (!open && showMore) onToggleMore();
+                setOpen((value) => !value);
+              }}
+            >
+              {open ? "Fermer" : "Aide"}
+            </Button>
+            <Button
+              aria-expanded={showMore}
+              aria-controls="mobile-editor-more"
+              onClick={() => {
+                if (!showMore) setOpen(false);
+                onToggleMore();
+              }}
+            >
+              {showMore ? "Fermer" : "Plus d’outils"}
+            </Button>
+          </>
+        )}
       </Box>
       <Box
         role="toolbar"
@@ -174,22 +234,8 @@ export function MobileScriptTools({ editor, ram, onSave, onRun, showMore, onTogg
           Tout remplacer par la copie
         </Button>
       )}
-      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
-        <Button disabled={disabled} onPointerDown={keepEditorFocus} onClick={() => history("undo")}>
-          Annuler
-        </Button>
-        <Button disabled={disabled} onPointerDown={keepEditorFocus} onClick={() => history("redo")}>
-          Rétablir
-        </Button>
-        <Button disabled={disabled} onPointerDown={keepEditorFocus} onClick={() => void paste(false)}>
-          Coller
-        </Button>
-        <Button onClick={() => void onSave().catch(console.error)}>Sauver</Button>
-        <Button disabled={!script} onClick={() => void onRun().catch(console.error)}>
-          Exécuter
-        </Button>
-      </Box>
-      <Collapse in={open}>
+      {!typing && <Box sx={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>{actionButtons}</Box>}
+      <Collapse in={open && !typing}>
         <Box id="mobile-netscript-guide" sx={{ maxHeight: "min(28dvh, 210px)", overflowY: "auto", px: 1 }}>
           <Box
             sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, pt: 0.5 }}

@@ -74,7 +74,8 @@ function Root(props: IProps): React.ReactElement {
   const [mountedEditor, setMountedEditor] = useState<IStandaloneCodeEditor | null>(null);
   const [showMoreTools, setShowMoreTools] = useState(false);
   const mobile = useMediaQuery(mobileQuery);
-  const viewportRef = useMobileEditorViewport();
+  // While the phone keyboard is open, only the code and two short rows of buttons stay on screen.
+  const { rootRef: viewportRef, typing } = useMobileEditorViewport(mobile);
 
   // This is the workaround for a bug in monaco-editor: https://github.com/microsoft/monaco-editor/issues/4455
   const removeOutlineOfEditor = useCallback(() => {
@@ -617,6 +618,16 @@ function Root(props: IProps): React.ReactElement {
     }
   }
 
+  // Opening the keyboard shrinks the editor: do not leave the cursor behind it.
+  useEffect(() => {
+    if (!typing) return;
+    const timer = setTimeout(() => {
+      const position = editorRef.current?.getPosition();
+      if (position) editorRef.current?.revealPositionInCenterIfOutsideViewport(position);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [typing]);
+
   const { statusBarRef } = useVimEditor({
     editor: editorRef.current,
     vim: currentScript !== null ? currentScript.vimMode : props.vim,
@@ -650,7 +661,8 @@ function Root(props: IProps): React.ReactElement {
             top: "calc(var(--mobile-editor-top, 0px) + var(--bb-tutorial-height, 0px))",
             left: 0,
             height:
-              "calc(var(--mobile-editor-height, 100dvh) - var(--bb-tutorial-height, 0px) - 76px - env(safe-area-inset-bottom, 0px))",
+              "calc(var(--mobile-editor-height, 100dvh) - var(--bb-tutorial-height, 0px) - var(--mobile-editor-nav))",
+            "--mobile-editor-nav": typing ? "0px" : "calc(60px + env(safe-area-inset-bottom, 0px))",
             minHeight: 0,
             overflow: "hidden",
             bgcolor: "background.default",
@@ -658,7 +670,7 @@ function Root(props: IProps): React.ReactElement {
           },
         }}
       >
-        <Box sx={{ flexShrink: 0, overflowX: "auto" }}>
+        <Box sx={{ flexShrink: 0, overflowX: "auto", display: typing ? "none" : undefined }}>
           <Tabs
             scripts={openScripts}
             currentScript={currentScript}
@@ -667,7 +679,7 @@ function Root(props: IProps): React.ReactElement {
             onTabUpdate={onTabUpdate}
           />
         </Box>
-        <div style={{ flex: "0 0 5px" }} />
+        {!mobile && <div style={{ flex: "0 0 5px" }} />}
         <Editor onMount={onMount} onChange={updateCode} onUnmount={onUnmountEditor} />
 
         {statusBarRef.current}
@@ -676,6 +688,7 @@ function Root(props: IProps): React.ReactElement {
           <MobileScriptTools
             editor={mountedEditor}
             ram={ram}
+            typing={typing}
             onSave={async () => {
               await save();
               const index = currentTabIndex();
@@ -689,7 +702,7 @@ function Root(props: IProps): React.ReactElement {
           />
         )}
         <Collapse
-          in={!mobile || showMoreTools}
+          in={!mobile || (showMoreTools && !typing)}
           sx={{ flexShrink: 0, overflowY: "auto", maxHeight: mobile ? "30dvh" : "none" }}
         >
           <Box id="mobile-editor-more">

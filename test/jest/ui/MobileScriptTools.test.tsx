@@ -55,11 +55,15 @@ describe("Mobile script tools", () => {
     } as unknown as editor.IStandaloneCodeEditor;
     container = document.createElement("div");
     document.body.appendChild(container);
+    render(false);
+  });
+  const render = (typing: boolean) =>
     act(() => {
       ReactDOM.render(
         <MobileScriptTools
           editor={codeEditor}
           ram="RAM: 1.70GB"
+          typing={typing}
           onSave={save}
           onRun={run}
           showMore={false}
@@ -68,7 +72,6 @@ describe("Mobile script tools", () => {
         container,
       );
     });
-  });
 
   afterEach(() => {
     act(() => {
@@ -146,5 +149,16 @@ describe("Mobile script tools", () => {
     click("Aide");
     expect(container.textContent).toContain("Ligne 4 : il manque « } »");
     expect(container.textContent).not.toContain("RAM :");
+  });
+
+  it("keeps every action as a named icon while typing", () => {
+    render(true);
+    expect(() => button("Aide")).toThrow();
+    const undo = container.querySelector<HTMLButtonElement>("button[aria-label=Annuler]");
+    expect(undo?.textContent).toBe("");
+    act(() => undo?.click());
+    expect(trigger).toHaveBeenCalledWith("mobile-script-tools", "undo", null);
+    act(() => container.querySelector<HTMLButtonElement>("button[aria-label=Sauver]")?.click());
+    expect(save).toHaveBeenCalledTimes(1);
   });
 });
