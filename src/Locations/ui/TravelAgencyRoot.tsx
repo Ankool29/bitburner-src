@@ -63,7 +63,7 @@ export function TravelAgencyRoot(): React.ReactElement {
         </Typography>
         {mobile && !Settings.DisableASCIIArt && (
           <Button onClick={() => setShowMap((value) => !value)}>
-            {showMap ? "Show destinations" : "Show world map"}
+            {showMap ? "Voir la liste des destinations" : "Voir la carte du monde"}
           </Button>
         )}
         {Settings.DisableASCIIArt || (mobile && !showMap) ? (

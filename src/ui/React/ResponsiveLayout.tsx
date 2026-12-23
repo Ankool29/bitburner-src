@@ -115,6 +115,8 @@ export function ResponsiveLayout() {
           "body .MuiTypography-root": { overflowWrap: "anywhere", lineHeight: 1.5 },
           "body .MuiTypography-body1": { fontSize: "1rem" },
           "body .MuiTypography-body2": { fontSize: "0.9375rem" },
+          "body .MuiTypography-h1, body .MuiTypography-h2": { fontSize: "1.75rem" },
+          "body .MuiTypography-h3": { fontSize: "1.6rem" },
           "body .MuiTypography-h4": { fontSize: "1.5rem" },
           "body .MuiTypography-h5, body .MuiTypography-h6": { fontSize: "1.125rem" },
           "body .MuiButton-root, body .MuiTab-root": { minHeight: 44, fontSize: "0.875rem", whiteSpace: "normal" },

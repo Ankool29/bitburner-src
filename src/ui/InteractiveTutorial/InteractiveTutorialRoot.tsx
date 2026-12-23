@@ -47,11 +47,11 @@ function mobileHint(): string | null {
     case Page.ActiveScripts:
       return "Sur mobile : touche « Scripts » en bas de l’écran.";
     case Page.Hacknet:
-      return "Sur mobile : ouvre le menu (en bas à droite), puis « Hacknet ».";
+      return "Sur mobile : touche « Menu » en bas à droite, puis « Hacknet ».";
     case Page.City:
-      return "Sur mobile : ouvre le menu (en bas à droite), puis « Ville ».";
+      return "Sur mobile : touche « Menu » en bas à droite, puis « Ville ».";
     case Page.Documentation:
-      return "Sur mobile : ouvre le menu (en bas à droite), puis « Documentation ».";
+      return "Sur mobile : touche « Menu » en bas à droite, puis « Documentation ».";
   }
   if (ITutorial.currStep === iTutorialSteps.ScriptEditorEditAndSave) {
     return "Sur mobile : touche le code ci-dessous pour le copier, puis « Tout remplacer par la copie », puis « Sauver ».";
@@ -611,7 +611,6 @@ export async function main(ns) {
   if (content === undefined) {
     throw new Error(`Invalid step in the tutorial: ${step}`);
   }
-  const exitLabel = step !== iTutorialSteps.DocumentationInfo ? "Exit Tutorial" : "Finish Tutorial";
   const canGoNext = step !== iTutorialSteps.DocumentationInfo && (content.canNext || ITutorial.stepIsDone[step]);
   const canGoBack = step !== iTutorialSteps.DocumentationInfo && step !== iTutorialSteps.Start;
 
@@ -634,17 +633,11 @@ export async function main(ns) {
           {content.content}
         </Box>
         <Box sx={{ display: "flex", gap: 0.5, pt: 0.5, "& > button": { flex: 1 } }}>
-          {canGoBack && (
-            <Button onClick={iTutorialPrevStep} aria-label="previous">
-              Previous
-            </Button>
-          )}
-          <Button onClick={iTutorialEnd}>{exitLabel}</Button>
-          {canGoNext && (
-            <Button onClick={iTutorialNextStep} aria-label="next">
-              Next
-            </Button>
-          )}
+          {canGoBack && <Button onClick={iTutorialPrevStep}>Précédent</Button>}
+          <Button onClick={iTutorialEnd}>
+            {step !== iTutorialSteps.DocumentationInfo ? "Quitter le tutoriel" : "Terminer le tutoriel"}
+          </Button>
+          {canGoNext && <Button onClick={iTutorialNextStep}>Suivant</Button>}
         </Box>
       </Paper>
     );

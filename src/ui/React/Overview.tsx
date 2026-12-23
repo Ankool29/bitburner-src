@@ -100,7 +100,13 @@ export function Overview({ children, mode }: IProps): React.ReactElement {
   const toggle = () => (mobile && mode === "overview" ? setMobileOpen((value) => !value) : setOpen((value) => !value));
   const CurrentIcon = expanded ? KeyboardArrowUpIcon : KeyboardArrowDownIcon;
   const LeftIcon = mode === "tutorial" ? SchoolIcon : EqualizerIcon;
-  const header = mode === "tutorial" ? "Tutorial" : "Overview";
+  const header = mobile
+    ? mode === "tutorial"
+      ? "Tutoriel"
+      : "Résumé du personnage"
+    : mode === "tutorial"
+    ? "Tutorial"
+    : "Overview";
   const handleStop: DraggableEventHandler = (e, data) => {
     setX(data.x);
     setY(data.y);

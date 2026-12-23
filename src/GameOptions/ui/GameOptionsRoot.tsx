@@ -61,7 +61,7 @@ export function GameOptionsRoot(props: IProps): React.ReactElement {
         <Box>
           {mobile && (
             <Button aria-expanded={navigationOpen} onClick={() => setNavigationOpen((value) => !value)}>
-              {navigationOpen ? "Hide options navigation" : `Options navigation: ${currentTab}`}
+              {navigationOpen ? "Masquer les rubriques" : `Changer de rubrique (${currentTab})`}
             </Button>
           )}
           <Collapse in={!mobile || navigationOpen}>

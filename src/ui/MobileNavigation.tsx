@@ -9,12 +9,13 @@ import {
   MenuItem,
   ListItemIcon,
   ListItemText,
-  Divider,
-  IconButton,
+  ListSubheader,
 } from "@mui/material";
 import TerminalIcon from "@mui/icons-material/Terminal";
 import CodeIcon from "@mui/icons-material/Code";
+import CreateIcon from "@mui/icons-material/Create";
 import EqualizerIcon from "@mui/icons-material/Equalizer";
+import CloseIcon from "@mui/icons-material/Close";
 import MenuIcon from "@mui/icons-material/Menu";
 import ComputerIcon from "@mui/icons-material/Computer";
 import BugReportIcon from "@mui/icons-material/BugReport";
@@ -61,6 +62,7 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const items = [
     { page: Page.Terminal, label: "Terminal", icon: <TerminalIcon /> },
+    { page: Page.ScriptEditor, label: "Éditeur", icon: <CreateIcon /> },
     { page: Page.ActiveScripts, label: "Scripts", icon: <CodeIcon /> },
     { page: Page.Stats, label: "Stats", icon: <EqualizerIcon /> },
   ];
@@ -76,14 +78,14 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
     Player.augmentations.length > 0 || Player.queuedAugmentations.length > 0 || Player.exploits.length > 0;
   const entries: { title: string; pages: MenuEntry[] }[] = [
     {
-      title: "HACKING",
+      title: "PIRATAGE",
       pages: [
         { label: "Terminal", page: Page.Terminal, icon: <TerminalIcon /> },
-        { label: "Éditeur de scripts", page: Page.ScriptEditor, icon: <CodeIcon /> },
-        { label: "Scripts actifs", page: Page.ActiveScripts, icon: <ComputerIcon /> },
+        { label: "Éditeur", page: Page.ScriptEditor, icon: <CreateIcon /> },
+        { label: "Scripts actifs", page: Page.ActiveScripts, icon: <CodeIcon /> },
         { label: "Programmes", page: Page.CreateProgram, icon: <BugReportIcon /> },
         { label: "Erreurs récentes", page: Page.RecentErrors, icon: <BugReportIcon /> },
-        { label: "Scripts arrêtés", page: Page.RecentlyKilledScripts, icon: <BugReportIcon /> },
+        { label: "Scripts arrêtés", page: Page.RecentlyKilledScripts, icon: <ComputerIcon /> },
       ],
     },
     {
@@ -127,19 +129,23 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
     },
   ];
 
-  const navigate = (entry: MenuEntry): void => {
+  const navigate = (destination: Page): void => {
     setMenuAnchor(null);
-    if (entry.page === Page.ScriptEditor) {
+    if (destination === Page.ScriptEditor) {
       Router.toPage(Page.ScriptEditor, {
         files: new Map(),
         options: { vim: Settings.MonacoDefaultToVim, hostname: Player.currentServer },
       });
-    } else if (entry.page === Page.ActiveScripts || entry.page === Page.Options || entry.page === Page.Documentation) {
-      Router.toPage(entry.page, {});
-    } else if (isSimplePage(entry.page)) {
-      Router.toPage(entry.page);
+    } else if (
+      destination === Page.ActiveScripts ||
+      destination === Page.Options ||
+      destination === Page.Documentation
+    ) {
+      Router.toPage(destination, {});
+    } else if (isSimplePage(destination)) {
+      Router.toPage(destination);
     }
-    advanceTutorial(entry.page);
+    advanceTutorial(destination);
   };
 
   return (
@@ -168,18 +174,18 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
         <BottomNavigation
           showLabels
           value={selected < 0 ? false : selected}
-          onChange={(_event, value: number) => {
-            const destination = items[value].page;
-            if (destination === Page.ActiveScripts) Router.toPage(Page.ActiveScripts, {});
-            else if (isSimplePage(destination)) Router.toPage(destination);
-            advanceTutorial(destination);
+          onChange={(event, value: number) => {
+            if (value === items.length) setMenuAnchor(event.currentTarget as HTMLElement);
+            else navigate(items[value].page);
           }}
           sx={{
             height: 60,
-            paddingRight: "64px",
             backgroundColor: "transparent",
-            "& .MuiBottomNavigationAction-root": { minWidth: 0, padding: "6px 0" },
-            "& .MuiBottomNavigationAction-label": { fontSize: "0.68rem" },
+            "& .MuiBottomNavigationAction-root": { minWidth: 0, padding: "6px 0", color: "secondary.main" },
+            "& .MuiBottomNavigationAction-root.Mui-selected": { color: "primary.main" },
+            "& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected": {
+              fontSize: "0.72rem",
+            },
           }}
         >
           {items.map((item) => (
@@ -187,18 +193,16 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
               key={item.label}
               label={item.label}
               icon={item.icon}
-              sx={item.page === tutorialTarget ? { "&&": { color: "error.main" } } : undefined}
+              sx={item.page === tutorialTarget ? { "&&&": { color: "error.main" } } : undefined}
             />
           ))}
+          <BottomNavigationAction
+            label="Menu"
+            icon={<MenuIcon />}
+            aria-haspopup="menu"
+            sx={targetInMenu ? { "&&&": { color: "error.main" } } : undefined}
+          />
         </BottomNavigation>
-        <IconButton
-          aria-label="Menu"
-          color={targetInMenu ? "error" : "default"}
-          onClick={(event) => setMenuAnchor(event.currentTarget)}
-          sx={{ position: "absolute", right: 12, top: 8, width: 48, height: 44 }}
-        >
-          <MenuIcon />
-        </IconButton>
       </Paper>
       <Menu
         anchorEl={menuAnchor}
@@ -206,44 +210,62 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
         onClose={() => setMenuAnchor(null)}
         anchorOrigin={{ vertical: "top", horizontal: "right" }}
         transformOrigin={{ vertical: "bottom", horizontal: "right" }}
-        PaperProps={{ sx: { maxHeight: "75vh", width: "min(92vw, 360px)", mb: 1 } }}
+        PaperProps={{ sx: { width: "100%" } }}
+        MenuListProps={{
+          sx: {
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            "& .MuiMenuItem-root": { px: 1 },
+            "& .MuiSvgIcon-root": { color: "secondary.main" },
+            "& .MuiTypography-body1": { fontSize: "0.9rem" },
+          },
+        }}
       >
-        <MenuItem
-          onClick={() => setMenuAnchor(null)}
-          sx={{ position: "sticky", top: 0, zIndex: 1, bgcolor: "background.paper" }}
-        >
-          Fermer le menu
-        </MenuItem>
         <MenuItem
           onClick={() => {
             setMenuAnchor(null);
             OverviewEvents.emit();
           }}
         >
-          Overview
+          <ListItemIcon sx={{ minWidth: 34 }}>
+            <EqualizerIcon />
+          </ListItemIcon>
+          <ListItemText primary="Résumé du personnage" />
         </MenuItem>
-        {entries.map((group, index) => (
-          <React.Fragment key={group.title}>
-            {index > 0 && <Divider />}
-            <MenuItem disabled sx={{ opacity: "1 !important", minHeight: 34 }}>
-              <ListItemText
-                primary={group.title}
-                primaryTypographyProps={{ variant: "caption", color: "text.secondary", fontWeight: "bold" }}
-              />
+        <MenuItem onClick={() => setMenuAnchor(null)}>
+          <ListItemIcon sx={{ minWidth: 34 }}>
+            <CloseIcon />
+          </ListItemIcon>
+          <ListItemText primary="Fermer le menu" />
+        </MenuItem>
+        {entries.map((group) => [
+          <ListSubheader
+            key={group.title}
+            disableSticky
+            sx={{
+              gridColumn: "1 / -1",
+              px: 1,
+              lineHeight: "32px",
+              bgcolor: "transparent",
+              borderTop: 1,
+              borderColor: "divider",
+              color: "secondary.main",
+            }}
+          >
+            {group.title}
+          </ListSubheader>,
+          ...group.pages.map((entry) => (
+            <MenuItem
+              key={entry.label}
+              selected={page === entry.page}
+              onClick={() => navigate(entry.page)}
+              sx={tutorialTarget === entry.page ? { "&&&, &&& .MuiSvgIcon-root": { color: "error.main" } } : undefined}
+            >
+              <ListItemIcon sx={{ minWidth: 34 }}>{entry.icon}</ListItemIcon>
+              <ListItemText primary={entry.label} />
             </MenuItem>
-            {group.pages.map((entry) => (
-              <MenuItem
-                key={entry.label}
-                selected={page === entry.page}
-                onClick={() => navigate(entry)}
-                sx={tutorialTarget === entry.page ? { "&, & .MuiSvgIcon-root": { color: "error.main" } } : undefined}
-              >
-                <ListItemIcon sx={{ minWidth: 38 }}>{entry.icon}</ListItemIcon>
-                <ListItemText primary={entry.label} />
-              </MenuItem>
-            ))}
-          </React.Fragment>
-        ))}
+          )),
+        ])}
       </Menu>
     </>
   );

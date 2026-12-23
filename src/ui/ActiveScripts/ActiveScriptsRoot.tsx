@@ -3,12 +3,13 @@
  * and provides information about all of the player's scripts that are currently running
  */
 import React, { useEffect, useState } from "react";
-import { Button, Tab, Tabs } from "@mui/material";
+import { Box, Button, Tab, Tabs, useMediaQuery } from "@mui/material";
 
 import { ActiveScriptsPage } from "./ActiveScriptsPage";
 import { RecentScriptsPage } from "./RecentScriptsPage";
 import { RecentErrorsPage } from "../../ErrorHandling/RecentErrorsPage";
 import { useRerender } from "../React/hooks";
+import { mobileMedia, mobileQuery } from "../React/ResponsiveLayout";
 import { errorModalsAreSuppressed, ErrorState, toggleSuppressErrorModals } from "../../ErrorHandling/ErrorState";
 import { OptionSwitch } from "../React/OptionSwitch";
 import { killAllScripts } from "../../Netscript/killWorkerScript";
@@ -25,6 +26,7 @@ export type ComponentProps = {
 
 export function ActiveScriptsRoot({ page, serverName }: ComponentProps): React.ReactElement {
   const [tab, setTab] = useState<ActiveScriptsTab>(page);
+  const mobile = useMediaQuery(mobileQuery);
   useRerender(400);
 
   useEffect(() => {
@@ -46,20 +48,23 @@ export function ActiveScriptsRoot({ page, serverName }: ComponentProps): React.R
   }
 
   function errorTabText(): string {
+    const label = mobile ? "Erreurs" : "Recent Errors";
     if (!ErrorState.UnreadErrors || tab === SimplePage.RecentErrors) {
-      return "Recent Errors";
+      return label;
     }
-    return `Recent Errors (${ErrorState.UnreadErrors})`;
+    return `${label} (${ErrorState.UnreadErrors})`;
   }
 
   return (
     <>
-      <div style={{ display: "flex", alignItems: "center" }}>
+      <Box sx={{ display: "flex", alignItems: "center", [mobileMedia]: { flexWrap: "wrap", gap: 1 } }}>
         <Tabs
+          variant={mobile ? "fullWidth" : "standard"}
           value={tab}
           onChange={handleChange}
           sx={{
             minHeight: "fit-content",
+            [mobileMedia]: { flexBasis: "100%" },
             "& .MuiButtonBase-root.MuiTab-root": {
               margin: 0,
               padding: "10px",
@@ -68,30 +73,30 @@ export function ActiveScriptsRoot({ page, serverName }: ComponentProps): React.R
             },
           }}
         >
-          <Tab label={"Active"} value={ComplexPage.ActiveScripts} />
-          <Tab label={"Recently Killed"} value={SimplePage.RecentlyKilledScripts} />
+          <Tab label={mobile ? "Actifs" : "Active"} value={ComplexPage.ActiveScripts} />
+          <Tab label={mobile ? "Arrêtés" : "Recently Killed"} value={SimplePage.RecentlyKilledScripts} />
           <Tab label={errorTabText()} value={SimplePage.RecentErrors} />
         </Tabs>
         {Settings.SuppressErrorModals ? (
-          <div style={{ width: "15%" }}></div>
+          !mobile && <div style={{ width: "15%" }}></div>
         ) : (
           <OptionSwitch
             checked={errorModalsAreSuppressed()}
             onChange={(newValue) => toggleSuppressErrorModals(newValue)}
-            text="Suppress error modals (5 min)"
+            text={mobile ? "Masquer les fenêtres d’erreur (5 min)" : "Suppress error modals (5 min)"}
             tooltip={
               <>
                 If this is set, no error modals will be shown for the next five minutes, and only log errors to the
                 Recent Errors page.
               </>
             }
-            wrapperStyles={{ marginLeft: "20px" }}
+            wrapperStyles={{ marginLeft: mobile ? 0 : "20px" }}
           />
         )}
-        <Button color="error" onClick={killAllScripts} sx={{ margin: 0 }}>
-          Kill All Scripts
+        <Button color="error" onClick={killAllScripts} sx={{ margin: 0, [mobileMedia]: { width: "100%" } }}>
+          {mobile ? "Arrêter tous les scripts" : "Kill All Scripts"}
         </Button>
-      </div>
+      </Box>
 
       {tab === ComplexPage.ActiveScripts && <ActiveScriptsPage serverName={serverName} />}
       {tab === SimplePage.RecentlyKilledScripts && <RecentScriptsPage />}

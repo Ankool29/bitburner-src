@@ -157,7 +157,7 @@ export function LocationCity(): React.ReactElement {
       <Typography>{city.name}</Typography>
       {mobile && !Settings.DisableASCIIArt && (
         <Button onClick={() => setShowMap((value) => !value)}>
-          {showMap ? "Show location list" : "Show city map"}
+          {showMap ? "Voir la liste des lieux" : "Voir le plan de la ville"}
         </Button>
       )}
       {Settings.DisableASCIIArt || (mobile && !showMap) ? (

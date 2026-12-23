@@ -3,9 +3,20 @@ import type { BaseServer } from "../../Server/BaseServer";
 
 import React, { useState } from "react";
 
-import { MenuItem, Typography, Select, SelectChangeEvent, TextField, IconButton, List } from "@mui/material";
+import {
+  Box,
+  MenuItem,
+  Typography,
+  Select,
+  SelectChangeEvent,
+  TextField,
+  IconButton,
+  List,
+  useMediaQuery,
+} from "@mui/material";
 import { FirstPage, KeyboardArrowLeft, KeyboardArrowRight, LastPage, Search } from "@mui/icons-material";
 
+import { mobileMedia, mobileQuery } from "../React/ResponsiveLayout";
 import { ScriptProduction } from "./ScriptProduction";
 import { ServerAccordion } from "./ServerAccordion";
 
@@ -23,6 +34,8 @@ export function ActiveScriptsPage(props: IProps): React.ReactElement {
   const [serversPerPage, setServersPerPage] = useState(Settings.ActiveScriptsServerPageSize);
   const [filter, setFilter] = useState(props.serverName ?? "");
   const [page, setPage] = useState(0);
+  // noSsr: the first render must already be right, because autofocus is only applied once.
+  const mobile = useMediaQuery(mobileQuery, { noSsr: true });
 
   function changeScriptsPerPage(e: SelectChangeEvent<number>) {
     const n = parseInt(e.target.value as string);
@@ -101,9 +114,12 @@ export function ActiveScriptsPage(props: IProps): React.ReactElement {
   const lastServerNumber = serverData.length === 0 ? 0 : adjustedIndex + dataToShow.length;
 
   function PaginationControls() {
+    if (mobile && lastPage === 0) return null;
     return (
       <>
-        <Typography marginRight="1em">{`${firstServerNumber}-${lastServerNumber} of ${serverData.length}`}</Typography>
+        <Typography marginRight="1em">{`${firstServerNumber}-${lastServerNumber} ${mobile ? "sur" : "of"} ${
+          serverData.length
+        }`}</Typography>
         <IconButton onClick={() => changePage(0)} disabled={page === 0}>
           <FirstPage />
         </IconButton>
@@ -123,22 +139,31 @@ export function ActiveScriptsPage(props: IProps): React.ReactElement {
   return (
     <>
       <Typography>
-        This page displays a list of all of your scripts that are currently running across every machine. It also
-        provides information about each script's production. The scripts are categorized by the hostnames of the servers
-        on which they are running.
+        {mobile
+          ? "Tes scripts en cours, classés par serveur. Touche un serveur pour voir ses scripts."
+          : "This page displays a list of all of your scripts that are currently running across every machine. It also " +
+            "provides information about each script's production. The scripts are categorized by the hostnames of the " +
+            "servers on which they are running."}
       </Typography>
 
       <ScriptProduction />
-      <div style={{ width: "100%", display: "flex", alignItems: "center" }}>
+      <Box
+        sx={{
+          width: "100%",
+          display: "flex",
+          alignItems: "center",
+          [mobileMedia]: { flexWrap: "wrap", gap: 1 },
+        }}
+      >
         <PaginationControls />
-        <Typography marginLeft="2em">Servers/page:</Typography>
+        <Typography marginLeft={mobile ? 0 : "2em"}>{mobile ? "Par page : serveurs" : "Servers/page:"}</Typography>
         <Select value={serversPerPage} onChange={changeServersPerPage}>
           <MenuItem value={10}>10</MenuItem>
           <MenuItem value={15}>15</MenuItem>
           <MenuItem value={20}>20</MenuItem>
           <MenuItem value={100}>100</MenuItem>
         </Select>
-        <Typography marginLeft="2em">Scripts/page:</Typography>
+        <Typography marginLeft={mobile ? 0 : "2em"}>{mobile ? "scripts" : "Scripts/page:"}</Typography>
         <Select value={scriptsPerPage} onChange={changeScriptsPerPage}>
           <MenuItem value={10}>10</MenuItem>
           <MenuItem value={15}>15</MenuItem>
@@ -146,14 +171,16 @@ export function ActiveScriptsPage(props: IProps): React.ReactElement {
           <MenuItem value={100}>100</MenuItem>
         </Select>
         <TextField
-          sx={{ marginLeft: "2em" }}
+          sx={{ marginLeft: "2em", [mobileMedia]: { marginLeft: 0, width: "100%" } }}
+          placeholder={mobile ? "Rechercher un script ou un serveur" : undefined}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          autoFocus
+          // On phones, autofocus would open the keyboard over the list.
+          autoFocus={!mobile}
           InputProps={{ startAdornment: <Search />, spellCheck: false }}
           size="small"
         />
-      </div>
+      </Box>
       <List dense={true}>
         {dataToShow.map(([server, scripts]) => (
           <ServerAccordion key={server.hostname} server={server} scripts={scripts} startOpen={!!props.serverName} />
