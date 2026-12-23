@@ -4,11 +4,19 @@ import { act } from "react-dom/test-utils";
 import type { editor } from "monaco-editor";
 import { MobileScriptTools } from "../../../src/ScriptEditor/ui/MobileScriptTools";
 import { insertMobileText } from "../../../src/ScriptEditor/ui/mobileEditorActions";
+import { goToNextGap, insertBlock } from "../../../src/ScriptEditor/ui/mobileBlocks";
 import { openDocumentationPopUp } from "../../../src/Documentation/root";
 
 jest.mock("../../../src/ScriptEditor/ui/mobileEditorActions", () => ({ insertMobileText: jest.fn() }));
 let mockErrors: { line: number; column: number; message: string }[] = [];
 jest.mock("../../../src/ScriptEditor/ui/scriptErrors", () => ({ useScriptErrors: () => mockErrors }));
+let mockGap = false;
+jest.mock("../../../src/ScriptEditor/ui/mobileBlocks", () => ({
+  codeBlocks: [{ name: "Si…", description: "Une condition.", template: "if" }],
+  goToNextGap: jest.fn(),
+  hasGapToFill: () => mockGap,
+  insertBlock: jest.fn(),
+}));
 jest.mock("../../../src/ScriptEditor/ui/nsTyping", () => ({ addNsTypes: jest.fn(), useHasUntypedNs: () => false }));
 jest.mock("../../../src/Documentation/root", () => ({ openDocumentationPopUp: jest.fn() }));
 jest.mock("../../../src/ui/React/Documentation", () => ({ defaultNsApiPage: "nsDoc/bitburner.ns.md" }));
@@ -19,10 +27,12 @@ describe("Mobile script tools", () => {
   let changeModel: () => void;
   let startComposition: () => void;
   let endComposition: () => void;
+  let moveCursor: () => void;
   let codeEditor: editor.IStandaloneCodeEditor;
   const save = jest.fn(() => Promise.resolve());
   const run = jest.fn(() => Promise.resolve());
   const trigger = jest.fn();
+  const focus = jest.fn();
   const dispose = jest.fn();
 
   const button = (text: string) => {
@@ -35,11 +45,13 @@ describe("Mobile script tools", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockErrors = [];
+    mockGap = false;
     path = "/home/test.js";
+    changeModel = undefined as unknown as () => void;
     codeEditor = {
       getModel: () => ({ uri: { path } }),
       onDidChangeModel: (listener: () => void) => {
-        changeModel = listener;
+        changeModel ??= listener;
         return { dispose };
       },
       onDidCompositionStart: (listener: () => void) => {
@@ -50,7 +62,12 @@ describe("Mobile script tools", () => {
         endComposition = listener;
         return { dispose };
       },
-      focus: jest.fn(),
+      onDidChangeModelContent: () => ({ dispose }),
+      onDidChangeCursorSelection: (listener: () => void) => {
+        moveCursor = listener;
+        return { dispose };
+      },
+      focus,
       trigger,
     } as unknown as editor.IStandaloneCodeEditor;
     container = document.createElement("div");
@@ -101,14 +118,35 @@ describe("Mobile script tools", () => {
     expect(openDocumentationPopUp).toHaveBeenCalledWith("nsDoc/bitburner.ns.sleep.md");
   });
 
-  it("does not insert during IME composition and resumes afterwards", () => {
+  it("makes the keyboard finish the word, then inserts", () => {
+    jest.useFakeTimers();
     act(() => startComposition());
-    expect(button("ns.").disabled).toBe(true);
+    expect(button("ns.").disabled).toBe(false);
     click("ns.");
     expect(insertMobileText).not.toHaveBeenCalled();
+    expect(focus).toHaveBeenCalledTimes(1);
     act(() => endComposition());
-    click("ns.");
+    act(() => {
+      jest.runAllTimers();
+    });
     expect(insertMobileText).toHaveBeenCalledWith(codeEditor, "ns.");
+    jest.useRealTimers();
+  });
+
+  it("inserts a block, then leads to its gaps", () => {
+    jest.useFakeTimers();
+    click("Blocs");
+    click("Si…Une condition.");
+    expect(insertBlock).toHaveBeenCalledTimes(1);
+    expect(() => button("Si…Une condition.")).toThrow();
+    mockGap = true;
+    act(() => {
+      moveCursor();
+      jest.runAllTimers();
+    });
+    click("Trou suivant →");
+    expect(goToNextGap).toHaveBeenCalledWith(codeEditor);
+    jest.useRealTimers();
   });
 
   it.each(["/home/data.json", "/home/old.script", "/home/style.css"])(
