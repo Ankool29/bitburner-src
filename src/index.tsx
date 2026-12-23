@@ -36,6 +36,11 @@ document.head.appendChild(styleElement);
 
 setTimeout(newRemoteFileApiConnection, 2000);
 
+// Once installed on a phone, ask the browser never to clear the saved game on its own to free up space.
+if (window.matchMedia("(display-mode: standalone)").matches) {
+  navigator.storage?.persist?.().catch(console.error);
+}
+
 function rerender(): void {
   refreshTheme();
   ReactDOM.render(

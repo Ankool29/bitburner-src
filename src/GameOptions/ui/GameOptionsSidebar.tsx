@@ -17,6 +17,7 @@ import { StyleEditorButton } from "../../Themes/ui/StyleEditorButton";
 import { ThemeEditorButton } from "../../Themes/ui/ThemeEditorButton";
 import { ConfirmationModal } from "../../ui/React/ConfirmationModal";
 import { CreditsModal } from "./CreditsModal";
+import { InstallButton } from "./InstallButton";
 import { DeleteGameButton } from "../../ui/React/DeleteGameButton";
 import { SnackbarEvents } from "../../ui/React/Snackbar";
 import { ToastVariant } from "@enums";
@@ -117,6 +118,7 @@ export const GameOptionsSidebar = (props: IProps): React.ReactElement => {
 
   return (
     <Box>
+      <InstallButton />
       <Paper sx={{ height: "fit-content", mb: 1 }}>
         <List>
           <SideBarTab sideBarProps={props} tabName="System" />

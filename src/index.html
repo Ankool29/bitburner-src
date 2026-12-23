@@ -3,6 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>
+      // Chrome may offer the installation before the game is loaded: keep the offer for the button in the options.
+      window.addEventListener("beforeinstallprompt", function (event) {
+        event.preventDefault();
+        window.bitburnerInstallPrompt = event;
+        window.dispatchEvent(new Event("bitburner-install-change"));
+      });
+      window.addEventListener("appinstalled", function () {
+        window.bitburnerInstallPrompt = undefined;
+        window.dispatchEvent(new Event("bitburner-install-change"));
+      });
+    </script>
     <title><%= htmlWebpackPlugin.options.title %></title>
     <link rel="apple-touch-icon" sizes="180x180" href="dist/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="dist/favicon-32x32.png" />
