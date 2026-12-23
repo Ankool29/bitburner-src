@@ -9,6 +9,7 @@ import { openDocumentationPopUp } from "../../../src/Documentation/root";
 jest.mock("../../../src/ScriptEditor/ui/mobileEditorActions", () => ({ insertMobileText: jest.fn() }));
 let mockErrors: { line: number; column: number; message: string }[] = [];
 jest.mock("../../../src/ScriptEditor/ui/scriptErrors", () => ({ useScriptErrors: () => mockErrors }));
+jest.mock("../../../src/ScriptEditor/ui/nsTyping", () => ({ addNsTypes: jest.fn(), useHasUntypedNs: () => false }));
 jest.mock("../../../src/Documentation/root", () => ({ openDocumentationPopUp: jest.fn() }));
 jest.mock("../../../src/ui/React/Documentation", () => ({ defaultNsApiPage: "nsDoc/bitburner.ns.md" }));
 

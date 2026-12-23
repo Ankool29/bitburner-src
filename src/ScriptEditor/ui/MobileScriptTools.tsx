@@ -7,6 +7,7 @@ import { hasScriptExtension, isLegacyScript } from "../../Paths/ScriptFilePath";
 import { ITutorial, iTutorialSteps } from "../../InteractiveTutorial";
 import { dialogBoxCreate } from "../../ui/React/DialogBox";
 import { insertMobileText } from "./mobileEditorActions";
+import { addNsTypes, useHasUntypedNs } from "./nsTyping";
 import { useScriptErrors } from "./scriptErrors";
 import { mobileInstructions } from "./mobileInstructions";
 
@@ -28,6 +29,7 @@ export function MobileScriptTools({ editor, ram, onSave, onRun, showMore, onTogg
   const [composing, setComposing] = useState(false);
   const [script, setScript] = useState(false);
   const errors = useScriptErrors(editor);
+  const untypedNs = useHasUntypedNs(editor);
 
   useEffect(() => {
     if (!editor) return;
@@ -156,6 +158,17 @@ export function MobileScriptTools({ editor, ram, onSave, onRun, showMore, onTogg
           </Button>
         ))}
       </Box>
+      {untypedNs && !inTutorial && (
+        <Button
+          fullWidth
+          disabled={disabled}
+          onPointerDown={keepEditorFocus}
+          onClick={() => editor && addNsTypes(editor)}
+          sx={{ "&&&": { color: "warning.main" } }}
+        >
+          Afficher toutes les fonctions après « ns. »
+        </Button>
+      )}
       {inTutorial && (
         <Button fullWidth disabled={disabled} onPointerDown={keepEditorFocus} onClick={() => void paste(true)}>
           Tout remplacer par la copie
