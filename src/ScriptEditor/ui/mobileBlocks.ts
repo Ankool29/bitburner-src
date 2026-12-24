@@ -93,12 +93,11 @@ export function indentationAfter(previousLines: string[], unit: string): string 
   return /[{([]\s*(\/\/.*)?$/.test(previous) ? indentation + unit : indentation;
 }
 
-/** Write a block on its own line: the current one if it is empty, otherwise a new one below. */
-export function insertBlock(codeEditor: editor.IStandaloneCodeEditor, block: CodeBlock): void {
+/** Prepare an indented line for new code: the current one if it is empty, otherwise a new one below. */
+export function openLine(codeEditor: editor.ICodeEditor): { lineNumber: number; indentation: string } | null {
   const model = codeEditor.getModel();
   const position = codeEditor.getPosition();
-  const controller = getController(codeEditor);
-  if (!model || !position || !controller?.insert) return;
+  if (!model || !position) return null;
 
   const line = position.lineNumber;
   const content = model.getLineContent(line);
@@ -119,8 +118,15 @@ export function insertBlock(codeEditor: editor.IStandaloneCodeEditor, block: Cod
       },
     ]);
   }
-  const target = isEmpty ? line : line + 1;
-  codeEditor.setPosition({ lineNumber: target, column: model.getLineMaxColumn(target) });
+  const lineNumber = isEmpty ? line : line + 1;
+  codeEditor.setPosition({ lineNumber, column: model.getLineMaxColumn(lineNumber) });
+  return { lineNumber, indentation };
+}
+
+/** Write a block on its own line. */
+export function insertBlock(codeEditor: editor.IStandaloneCodeEditor, block: CodeBlock): void {
+  const controller = getController(codeEditor);
+  if (!controller?.insert || !openLine(codeEditor)) return;
   controller.insert(block.template);
   const cursor = codeEditor.getPosition();
   if (cursor) codeEditor.revealPositionInCenterIfOutsideViewport(cursor);

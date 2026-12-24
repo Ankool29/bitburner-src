@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Box, Button, Collapse, Typography } from "@mui/material";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import ContentPasteIcon from "@mui/icons-material/ContentPaste";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import RedoIcon from "@mui/icons-material/Redo";
@@ -13,6 +14,8 @@ import { ITutorial, iTutorialSteps } from "../../InteractiveTutorial";
 import { dialogBoxCreate } from "../../ui/React/DialogBox";
 import { codeBlocks, goToNextGap, hasGapToFill, insertBlock } from "./mobileBlocks";
 import { insertMobileText } from "./mobileEditorActions";
+import { MobileCopyMode } from "./MobileCopyMode";
+import { pasteWholeLines, readCopiedText } from "./mobileCopy";
 import { addNsTypes, useHasUntypedNs } from "./nsTyping";
 import { useScriptErrors } from "./scriptErrors";
 import { mobileInstructions } from "./mobileInstructions";
@@ -44,6 +47,7 @@ const shortcuts = ["Tab", "()", "{}", "[]", ";", "ns.", "await"] as const;
 export function MobileScriptTools({ editor, ram, typing, onSave, onRun, showMore, onToggleMore }: Props) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(mobileInstructions[0]);
+  const [copying, setCopying] = useState(false);
   const [showBlocks, setShowBlocks] = useState(false);
   const [gapToFill, setGapToFill] = useState(false);
   const composing = useRef(false);
@@ -132,7 +136,7 @@ export function MobileScriptTools({ editor, ram, typing, onSave, onRun, showMore
     if (!editor) return;
     let text = "";
     try {
-      text = await navigator.clipboard.readText();
+      text = await readCopiedText();
     } catch {
       dialogBoxCreate("Chrome n’a pas autorisé la lecture du presse-papiers. Accepte la demande, puis réessaie.");
       return;
@@ -140,12 +144,24 @@ export function MobileScriptTools({ editor, ram, typing, onSave, onRun, showMore
     if (!text) return;
     const model = editor.getModel();
     if (replaceAll && model) editor.setSelection(model.getFullModelRange());
-    insertMobileText(editor, text);
+    if (!pasteWholeLines(editor, text)) insertMobileText(editor, text);
   };
 
   const actions = [
     { label: "Annuler", icon: <UndoIcon />, disabled, onClick: () => afterTyping(() => history("undo")) },
     { label: "Rétablir", icon: <RedoIcon />, disabled, onClick: () => afterTyping(() => history("redo")) },
+    {
+      label: "Copier",
+      icon: <ContentCopyIcon />,
+      disabled,
+      onClick: () =>
+        afterTyping(() => {
+          if (showMore) onToggleMore();
+          setOpen(false);
+          setShowBlocks(false);
+          setCopying(true);
+        }),
+    },
     { label: "Coller", icon: <ContentPasteIcon />, disabled, onClick: () => afterTyping(() => void paste(false)) },
     { label: "Sauver", icon: <SaveIcon />, disabled: false, onClick: () => void onSave().catch(console.error) },
     { label: "Exécuter", icon: <PlayArrowIcon />, disabled: !script, onClick: () => void onRun().catch(console.error) },
@@ -165,25 +181,31 @@ export function MobileScriptTools({ editor, ram, typing, onSave, onRun, showMore
     </Button>
   ));
 
+  const panelSx = {
+    flexShrink: 0,
+    borderTop: 1,
+    borderColor: "primary.main",
+    bgcolor: "background.paper",
+    // Every row fits the screen: no button is hidden behind a horizontal scroll.
+    position: "relative",
+    "&& .MuiButton-root": {
+      minWidth: 0,
+      minHeight: typing ? 38 : 44,
+      p: 0.25,
+      fontSize: "0.8rem",
+      textTransform: "none",
+    },
+  } as const;
+  if (copying && editor) {
+    return (
+      <Box aria-label="Outils tactiles de l’éditeur" sx={panelSx}>
+        <MobileCopyMode editor={editor} onClose={() => setCopying(false)} />
+      </Box>
+    );
+  }
+
   return (
-    <Box
-      aria-label="Outils tactiles de l’éditeur"
-      sx={{
-        flexShrink: 0,
-        borderTop: 1,
-        borderColor: "primary.main",
-        bgcolor: "background.paper",
-        // Every row fits the screen: no button is hidden behind a horizontal scroll.
-        position: "relative",
-        "&& .MuiButton-root": {
-          minWidth: 0,
-          minHeight: typing ? 38 : 44,
-          p: 0.25,
-          fontSize: "0.8rem",
-          textTransform: "none",
-        },
-      }}
-    >
+    <Box aria-label="Outils tactiles de l’éditeur" sx={panelSx}>
       {showBlocks && (
         <Box
           id="mobile-code-blocks"
@@ -230,7 +252,7 @@ export function MobileScriptTools({ editor, ram, typing, onSave, onRun, showMore
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: typing ? "minmax(0, 1fr) repeat(5, 42px)" : "minmax(0, 1fr) 4rem 7rem",
+          gridTemplateColumns: typing ? "minmax(0, 1fr) repeat(6, 38px)" : "minmax(0, 1fr) 4rem 7rem",
           alignItems: "center",
         }}
       >
@@ -348,7 +370,7 @@ export function MobileScriptTools({ editor, ram, typing, onSave, onRun, showMore
           Tout remplacer par la copie
         </Button>
       )}
-      {!typing && <Box sx={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>{actionButtons}</Box>}
+      {!typing && <Box sx={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))" }}>{actionButtons}</Box>}
       <Collapse in={open && !typing}>
         <Box id="mobile-netscript-guide" sx={{ maxHeight: "min(28dvh, 210px)", overflowY: "auto", px: 1 }}>
           <Box
