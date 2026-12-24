@@ -68,6 +68,15 @@ interface IProps {
 
 let currentScript: OpenScript | null = null;
 
+/** Close the tab of a script deleted outside of the editor, so that saving it does not bring it back. */
+export function closeDeletedScript(hostname: string, path: string): void {
+  const index = openScripts.findIndex((script) => script.hostname === hostname && script.path === path);
+  if (index === -1) return;
+  const [closed] = openScripts.splice(index, 1);
+  closed.model.dispose();
+  if (currentScript === closed) currentScript = openScripts[0] ?? null;
+}
+
 function Root(props: IProps): React.ReactElement {
   const rerender = useRerender();
   const editorRef = useRef<IStandaloneCodeEditor | null>(null);

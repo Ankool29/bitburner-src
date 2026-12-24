@@ -82,10 +82,10 @@ export function MobileNavigation({ page }: IProps): React.ReactElement {
       pages: [
         { label: "Terminal", page: Page.Terminal, icon: <TerminalIcon /> },
         { label: "Éditeur", page: Page.ScriptEditor, icon: <CreateIcon /> },
-        { label: "Scripts actifs", page: Page.ActiveScripts, icon: <CodeIcon /> },
+        { label: "Mes scripts", page: Page.ActiveScripts, icon: <CodeIcon /> },
         { label: "Programmes", page: Page.CreateProgram, icon: <BugReportIcon /> },
         { label: "Erreurs récentes", page: Page.RecentErrors, icon: <BugReportIcon /> },
-        { label: "Scripts arrêtés", page: Page.RecentlyKilledScripts, icon: <ComputerIcon /> },
+        { label: "Historique des scripts", page: Page.RecentlyKilledScripts, icon: <ComputerIcon /> },
       ],
     },
     {

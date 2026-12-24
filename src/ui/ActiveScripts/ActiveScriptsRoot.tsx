@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from "react";
 import { Box, Button, Tab, Tabs, useMediaQuery } from "@mui/material";
 
+import { MyScriptsPage } from "./MyScriptsPage";
 import { ActiveScriptsPage } from "./ActiveScriptsPage";
 import { RecentScriptsPage } from "./RecentScriptsPage";
 import { RecentErrorsPage } from "../../ErrorHandling/RecentErrorsPage";
@@ -30,7 +31,8 @@ export function ActiveScriptsRoot({ page, serverName }: ComponentProps): React.R
   useRerender(400);
 
   useEffect(() => {
-    if (ErrorState.UnreadErrors > 0) {
+    // On phones, the number of errors is shown on the tab, and the list of scripts always comes first.
+    if (ErrorState.UnreadErrors > 0 && !window.matchMedia(mobileQuery).matches) {
       handleChange(null, SimplePage.RecentErrors);
     }
   }, []);
@@ -73,11 +75,11 @@ export function ActiveScriptsRoot({ page, serverName }: ComponentProps): React.R
             },
           }}
         >
-          <Tab label={mobile ? "Actifs" : "Active"} value={ComplexPage.ActiveScripts} />
-          <Tab label={mobile ? "Arrêtés" : "Recently Killed"} value={SimplePage.RecentlyKilledScripts} />
+          <Tab label={mobile ? "Mes scripts" : "Active"} value={ComplexPage.ActiveScripts} />
+          <Tab label={mobile ? "Historique" : "Recently Killed"} value={SimplePage.RecentlyKilledScripts} />
           <Tab label={errorTabText()} value={SimplePage.RecentErrors} />
         </Tabs>
-        {Settings.SuppressErrorModals ? (
+        {mobile && tab !== SimplePage.RecentErrors ? null : Settings.SuppressErrorModals ? (
           !mobile && <div style={{ width: "15%" }}></div>
         ) : (
           <OptionSwitch
@@ -93,12 +95,15 @@ export function ActiveScriptsRoot({ page, serverName }: ComponentProps): React.R
             wrapperStyles={{ marginLeft: mobile ? 0 : "20px" }}
           />
         )}
-        <Button color="error" onClick={killAllScripts} sx={{ margin: 0, [mobileMedia]: { width: "100%" } }}>
-          {mobile ? "Arrêter tous les scripts" : "Kill All Scripts"}
-        </Button>
+        {!mobile && (
+          <Button color="error" onClick={killAllScripts} sx={{ margin: 0 }}>
+            Kill All Scripts
+          </Button>
+        )}
       </Box>
 
-      {tab === ComplexPage.ActiveScripts && <ActiveScriptsPage serverName={serverName} />}
+      {tab === ComplexPage.ActiveScripts &&
+        (mobile ? <MyScriptsPage serverName={serverName} /> : <ActiveScriptsPage serverName={serverName} />)}
       {tab === SimplePage.RecentlyKilledScripts && <RecentScriptsPage />}
       {tab === SimplePage.RecentErrors && <RecentErrorsPage />}
     </>
