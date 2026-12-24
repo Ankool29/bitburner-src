@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Box, Button, Chip, Paper, TextField, Typography } from "@mui/material";
 import ArticleIcon from "@mui/icons-material/Article";
 import CreateIcon from "@mui/icons-material/Create";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 import PauseIcon from "@mui/icons-material/Pause";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import BedtimeIcon from "@mui/icons-material/Bedtime";
 import StopIcon from "@mui/icons-material/Stop";
 import { Player } from "@player";
 import { ToastVariant } from "@enums";
@@ -12,10 +13,12 @@ import { killAllScripts } from "../../Netscript/killWorkerScript";
 import { closeDeletedScript } from "../../ScriptEditor/ui/ScriptEditorRoot";
 import { Settings } from "../../Settings/Settings";
 import { convertTimeMsToTimeElapsedString } from "../../utils/StringHelperFunctions";
+import { BackgroundPlayEvents, getBackgroundPlayState, setBackgroundPlay } from "../backgroundPlay";
 import { formatRam } from "../formatNumber";
 import { dialogBoxCreate } from "../React/DialogBox";
 import { LogBoxEvents } from "../React/LogBoxManager";
 import { MoneyRate } from "../React/MoneyRate";
+import { useRerender } from "../React/hooks";
 import { SnackbarEvents } from "../React/Snackbar";
 import { Page, Router } from "../Router";
 import {
@@ -188,6 +191,32 @@ function ScriptCard({ entry }: { entry: ScriptEntry }): React.ReactElement {
   );
 }
 
+function BackgroundPlayButton(): React.ReactElement {
+  const rerender = useRerender();
+  useEffect(() => BackgroundPlayEvents.subscribe(rerender), [rerender]);
+  const state = getBackgroundPlayState();
+  return (
+    <Box sx={{ mt: 1 }}>
+      <Button
+        fullWidth
+        aria-pressed={state !== "off"}
+        startIcon={<BedtimeIcon />}
+        onClick={() => setBackgroundPlay(state === "off")}
+        sx={state === "off" ? undefined : { "&&&": { color: "warning.main" } }}
+      >
+        Continuer en arrière-plan : {state === "off" ? "non" : "oui"}
+      </Button>
+      <Typography variant="body2" color="secondary">
+        {state === "off"
+          ? "Garde tes scripts en marche quand tu changes d’appli. Use plus de batterie et coupe la musique des autres applis."
+          : state === "on"
+          ? "Actif. Laisse la notification « Bitburner » ouverte : la mettre en pause arrête ce mode."
+          : "Interrompu par une autre appli : il reprendra dès que tu toucheras le jeu."}
+      </Typography>
+    </Box>
+  );
+}
+
 /** Phone page listing every script of the player, where it is and whether it is running. */
 export function MyScriptsPage({ serverName }: { serverName?: string }): React.ReactElement {
   const [filter, setFilter] = useState<ScriptState | null>(null);
@@ -263,6 +292,7 @@ export function MyScriptsPage({ serverName }: { serverName?: string }): React.Re
         Tous les scripts ensemble :{" "}
         <MoneyRate money={Player.scriptProdSinceLastAug / (Player.playtimeSinceLastAug / 1000) || 0} />
       </Typography>
+      <BackgroundPlayButton />
       {count("running") > 1 &&
         (confirmStopAll ? (
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, mt: 1 }}>

@@ -18,12 +18,15 @@ import {
 import { hasHacknetServers, processHacknetEarnings } from "./Hacknet/HacknetHelpers";
 import { iTutorialStart } from "./InteractiveTutorial";
 import { checkForMessagesToSend } from "./Message/MessageHelpers";
+import { minFrozenTime, processFrozenTime } from "./Netscript/FrozenTime";
+import { mobileQuery } from "./ui/React/ResponsiveLayout";
+import { initBackgroundPlay } from "./ui/backgroundPlay";
 import { loadAllRunningScripts, updateOnlineScriptTimes } from "./NetscriptWorker";
 import { Player } from "@player";
 import { saveGame, loadGame } from "./SaveObject";
 import { GetAllServers } from "./Server/AllServers";
 import { Settings } from "./Settings/Settings";
-import { FormatsNeedToChange } from "./ui/formatNumber";
+import { FormatsNeedToChange, formatMoney } from "./ui/formatNumber";
 import {
   canAccessStockMarket,
   initSymbolToStockMap,
@@ -407,6 +410,7 @@ const Engine = {
       };
     }
     globalThis.openDevMenu = () => apr1();
+    if (window.matchMedia(mobileQuery).matches) initBackgroundPlay();
   },
 
   start: function () {
@@ -428,6 +432,18 @@ const Engine = {
       // Update the game engine by the calculated number of cycles
       Engine._lastUpdate = _thisUpdate - offset;
       Player.lastUpdate = _thisUpdate - offset;
+      const frozenTime = diff * CONSTANTS.MilliPerCycle;
+      if (frozenTime >= minFrozenTime) {
+        const money = formatMoney(processFrozenTime(diff));
+        const duration = convertTimeMsToTimeElapsedString(frozenTime);
+        SnackbarEvents.emit(
+          window.matchMedia(mobileQuery).matches
+            ? `Le téléphone a figé le jeu (${duration}). Gains de tes scripts : ${money}`
+            : `The game was frozen for ${duration}. Your scripts generated ${money}`,
+          ToastVariant.INFO,
+          10000,
+        );
+      }
       Engine.updateGame(diff);
       if (GameCycleEvents.hasSubscribers()) {
         ReactDOM.unstable_batchedUpdates(() => {
