@@ -68,10 +68,12 @@ export function DocumentationRoot({ docPage }: { docPage?: string }): React.Reac
      * Using setTimeout is a workaround. window.scrollTo does not work when we switch from Documentation tab to another
      * tab, then switch back.
      */
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       window.scrollTo({ top: windowTopPositionOfPages.get(history.page) ?? 0, behavior: "instant" });
     }, 0);
-  });
+    return () => clearTimeout(timer);
+    // Only for a new page: any other render, such as when the address bar of a phone hides, must not move the text.
+  }, [history.page]);
 
   return (
     <>

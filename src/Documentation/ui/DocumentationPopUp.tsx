@@ -22,7 +22,8 @@ export function DocumentationPopUp({ hidden }: { hidden: boolean }) {
       return;
     }
     modalWrapperRef.current.scrollTo({ top: 0, behavior: "instant" });
-  });
+    // Only for a new page: any other render, such as when the address bar of a phone hides, must not move the text.
+  }, [path]);
 
   if (!path) {
     return <></>;

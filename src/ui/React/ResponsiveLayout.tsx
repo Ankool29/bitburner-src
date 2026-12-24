@@ -169,6 +169,9 @@ export function ResponsiveLayout() {
               "&::-webkit-scrollbar-thumb": { backgroundColor: "var(--bb-theme-primary)" },
               "&::-webkit-scrollbar-track": { backgroundColor: "var(--bb-theme-well)" },
             },
+          // Tables only scroll sideways: a vertical swipe on them must scroll the page. Since Chrome 144, "contain" would
+          // stop it even though the table itself has nothing to scroll.
+          "body table, body .MuiTableContainer-root, body .bb-modal-content table": { overscrollBehaviorY: "auto" },
         },
       }}
     />
