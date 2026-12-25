@@ -1,10 +1,10 @@
-import { responsiveGrid } from "../../ui/React/ResponsiveLayout";
+import { mobileQuery, responsiveGrid } from "../../ui/React/ResponsiveLayout";
 /**
  * React component for displaying a single augmentation for purchase through
  * the faction UI
  */
 import { CheckCircle, NewReleases, Report } from "@mui/icons-material";
-import { Box, Button, Container, Paper, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Container, Paper, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import React, { useEffect, useState } from "react";
 import { Faction } from "../../Faction/Faction";
 import { Player } from "@player";
@@ -151,6 +151,8 @@ interface IPurchasableAugProps {
 
 export function PurchasableAugmentation(props: IPurchasableAugProps): React.ReactElement {
   const [open, setOpen] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
+  const mobile = useMediaQuery(mobileQuery);
   const rerender = useRerender();
   useEffect(() => {
     // No need to rerender augs that are owned
@@ -178,6 +180,83 @@ export function PurchasableAugmentation(props: IPurchasableAugProps): React.Reac
       )}
     </>
   );
+
+  if (mobile) {
+    const canPurchase = props.parent.canPurchase(aug);
+    const missing = props.parent.sleeveAugs ? [] : aug.prereqs.filter((preAug) => !Player.hasAugmentation(preAug));
+    return (
+      <Paper
+        data-augmentation={aug.name}
+        sx={{
+          p: 1,
+          borderLeft: 4,
+          borderLeftColor: props.owned ? "secondary.main" : canPurchase ? "success.main" : "error.main",
+        }}
+      >
+        <Typography sx={{ fontWeight: "bold", overflowWrap: "anywhere" }}>
+          {aug.name}
+          {aug.name === AugmentationName.NeuroFluxGovernor && ` - niveau ${augLevel + 1}`}
+        </Typography>
+        {!props.owned && (
+          <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 2 }}>
+            <Requirement
+              fulfilled={cost === 0 || Player.money >= cost}
+              value={formatMoney(cost)}
+              color={Settings.theme.money}
+              incompleteColor={Settings.theme.secondary}
+            />
+            {props.parent.rep !== undefined && (
+              <Requirement
+                fulfilled={props.parent.rep >= repCost}
+                value={`${formatReputation(repCost)} réputation`}
+                color={Settings.theme.rep}
+                incompleteColor={Settings.theme.secondary}
+              />
+            )}
+          </Box>
+        )}
+        {missing.length > 0 && !props.owned && (
+          <Typography variant="body2" color="warning.main">
+            À acheter avant : {missing.join(", ")}
+          </Typography>
+        )}
+        <Typography component="div" variant="body2" color="secondary" sx={{ whiteSpace: "pre-wrap" }}>
+          {aug.stats || info}
+        </Typography>
+        {showInfo && (
+          <Typography component="div" variant="body2" sx={{ whiteSpace: "pre-wrap", mt: 0.5 }}>
+            {info}
+            {aug.factions.length === 1 && !props.parent.sleeveAugs && (
+              <Box sx={{ color: "warning.main" }}>Vendue par une seule faction : {aug.factions[0]}.</Box>
+            )}
+          </Typography>
+        )}
+        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1, mt: 0.5 }}>
+          <Button aria-expanded={showInfo} onClick={() => setShowInfo((value) => !value)}>
+            {showInfo ? "Masquer" : "En savoir plus"}
+          </Button>
+          <Button
+            disabled={!canPurchase || props.owned}
+            sx={{ "&&&.Mui-disabled": { opacity: 0.4 } }}
+            onClick={() => props.parent.purchaseAugmentation(aug, setOpen)}
+          >
+            {props.owned ? "Déjà achetée" : "Acheter"}
+          </Button>
+        </Box>
+        {Settings.SuppressBuyAugmentationConfirmation || (
+          <PurchaseAugmentationModal
+            open={open}
+            onClose={() => {
+              setOpen(false);
+              props.parent.rerender();
+            }}
+            faction={props.parent.faction}
+            aug={aug}
+          />
+        )}
+      </Paper>
+    );
+  }
 
   return (
     <Paper

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { TextField } from "@mui/material";
+import { Box, TextField, useMediaQuery } from "@mui/material";
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -18,11 +18,13 @@ import {
 import { formatRam, formatNumber } from "../../ui/formatNumber";
 import { dialogBoxCreate } from "../../ui/React/DialogBox";
 import { useCycleRerender } from "../../ui/React/hooks";
+import { mobileQuery } from "../../ui/React/ResponsiveLayout";
 import { roundToTwo } from "../../utils/helpers/roundToTwo";
 
 export function ShareOption({ rerender }: { rerender: () => void }): React.ReactElement {
   const [ram, setRam] = useState<number>(0);
   useCycleRerender();
+  const mobile = useMediaQuery(mobileQuery);
 
   const home = Player.getHomeComputer();
   const threads = Math.floor(ram / 4);
@@ -53,6 +55,43 @@ export function ShareOption({ rerender }: { rerender: () => void }): React.React
     }, ShareBonusTime);
     pendingUIShareJobIds.push(jobId);
     rerender();
+  }
+
+  if (mobile) {
+    const freeRam = Math.max(0, home.maxRam - home.ramUsed);
+    return (
+      <Paper sx={{ p: 1 }}>
+        <Typography variant="body2" color="secondary">
+          Prête la RAM libre de home pendant {ShareBonusTime / 1000} secondes : ta réputation monte plus vite. Elle est
+          prêtée par tranches de 4 Go, puis rendue.
+        </Typography>
+        <Typography>
+          RAM libre : {formatRam(freeRam)}
+          <br />
+          Bonus actuel : ×{formatNumber(calculateCurrentShareBonus(), 3)}
+          {threads > 0 &&
+            `, avec ${formatRam(ramUsage)} : ×${formatNumber(
+              calculateShareBonusWithAdditionalThreads(threads, home.cpuCores),
+              3,
+            )}`}
+        </Typography>
+        <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 1, mt: 1 }}>
+          <TextField
+            size="small"
+            value={ram}
+            inputProps={{ inputMode: "decimal", "aria-label": "RAM à prêter, en Go" }}
+            onChange={(event) => {
+              const value = event.target.value === "" ? 0 : Number.parseFloat(event.target.value);
+              if (Number.isFinite(value) && value >= 0) setRam(value);
+            }}
+          />
+          <Button onClick={() => setRam(Math.floor(freeRam / 4) * 4)}>Maximum</Button>
+          <Button onClick={onShare} disabled={threads === 0} sx={{ "&&&.Mui-disabled": { opacity: 0.4 } }}>
+            Prêter
+          </Button>
+        </Box>
+      </Paper>
+    );
   }
 
   return (

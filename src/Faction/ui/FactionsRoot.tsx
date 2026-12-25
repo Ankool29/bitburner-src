@@ -1,7 +1,7 @@
-import { responsiveGrid } from "../../ui/React/ResponsiveLayout";
+import { mobileQuery, responsiveGrid } from "../../ui/React/ResponsiveLayout";
 import React, { useEffect } from "react";
 import { Explore, Info, LastPage, LocalPolice, NewReleases, Report, SportsMma } from "@mui/icons-material";
-import { Box, Button, Container, Paper, Tooltip, Typography, useTheme } from "@mui/material";
+import { Box, Button, Container, Paper, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
 
 import { Player } from "@player";
 import { FactionName, FactionDiscovery } from "@enums";
@@ -16,6 +16,7 @@ import { Requirement } from "../../ui/Components/Requirement";
 import { Faction } from "../Faction";
 import { getFactionAugmentationsFiltered, joinFaction } from "../FactionHelpers";
 import { Factions } from "../Factions";
+import { MobileFactions } from "./MobileFactions";
 import { ShareOption } from "./ShareOption";
 
 export const InvitationsSeen = new Set<FactionName>();
@@ -222,6 +223,7 @@ const FactionElement = (props: FactionElementProps): React.ReactElement => {
 
 export function FactionsRoot(): React.ReactElement {
   const theme = useTheme();
+  const mobile = useMediaQuery(mobileQuery);
   const rerender = useCycleRerender();
   useEffect(() => {
     Player.factionInvitations.forEach((factionName) => {
@@ -236,6 +238,12 @@ export function FactionsRoot(): React.ReactElement {
   const rumoredFactions = [...Player.factionRumors]
     .map((facName) => Factions[facName])
     .filter((faction) => !!faction && !faction.isMember && !faction.alreadyInvited);
+
+  if (mobile) {
+    return (
+      <MobileFactions joined={joinedFactions} invited={invitedFactions} rumored={rumoredFactions} rerender={rerender} />
+    );
+  }
 
   return (
     <Container disableGutters maxWidth="lg" sx={{ mx: 0, mb: 10 }}>

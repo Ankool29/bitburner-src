@@ -8,6 +8,7 @@ import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import Box from "@mui/material/Box";
+import { mobileMedia } from "../../ui/React/ResponsiveLayout";
 
 interface IProps {
   buttonText: string;
@@ -19,7 +20,9 @@ export function Option(props: IProps): React.ReactElement {
   return (
     <Box>
       <Paper sx={{ my: 1, p: 1 }}>
-        <Button onClick={props.onClick}>{props.buttonText}</Button>
+        <Button onClick={props.onClick} sx={{ [mobileMedia]: { width: "100%" } }}>
+          {props.buttonText}
+        </Button>
         <Typography>{props.infoText}</Typography>
       </Paper>
     </Box>

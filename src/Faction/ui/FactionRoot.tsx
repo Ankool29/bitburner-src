@@ -13,7 +13,10 @@ import { Faction } from "../Faction";
 
 import { Page, Router } from "../../ui/Router";
 import { Player } from "@player";
-import { Typography, Button } from "@mui/material";
+import { Paper, Typography, Button, useMediaQuery } from "@mui/material";
+import { mobileQuery } from "../../ui/React/ResponsiveLayout";
+import { FavorInfo } from "../../ui/React/FavorInfo";
+import { ReputationInfo } from "../../ui/React/ReputationInfo";
 
 import { FactionWorkType } from "@enums";
 import { FactionWork } from "../../Work/FactionWork";
@@ -54,6 +57,7 @@ interface IMainProps {
 
 function MainPage({ faction, rerender, onAugmentations }: IMainProps): React.ReactElement {
   const factionInfo = faction.getInfo();
+  const mobile = useMediaQuery(mobileQuery);
 
   function startFieldWork(faction: Faction): void {
     Player.startWork(
@@ -93,6 +97,63 @@ function MainPage({ faction, rerender, onAugmentations }: IMainProps): React.Rea
   // should be shown
   const favorToDonate = favorNeededToDonate();
   const canDonate = faction.favor >= favorToDonate;
+
+  if (mobile) {
+    // What the player comes for goes first, the long description last.
+    return (
+      <>
+        <Button onClick={() => Router.toPage(Page.Factions)}>← Factions</Button>
+        <Typography variant="h4" color="primary" sx={{ my: 1 }}>
+          {faction.name}
+        </Typography>
+        <Paper sx={{ p: 1, mb: 1 }}>
+          <ReputationInfo favor={faction.favor} playerReputation={faction.playerReputation} />
+          <FavorInfo favor={faction.favor} />
+        </Paper>
+        <Option
+          buttonText="Augmentations"
+          infoText="Des améliorations permanentes, à acheter avec ta réputation et ton argent."
+          onClick={onAugmentations}
+        />
+        {!isPlayersGang && factionInfo.offersWork() && (
+          <>
+            <Typography variant="h5" color="primary" sx={{ mt: 2 }}>
+              Travailler pour gagner de la réputation
+            </Typography>
+            {factionInfo.offerHackingWork && (
+              <Option
+                buttonText="Piratage"
+                infoText="Dépend de ton niveau de piratage, et le fait progresser."
+                onClick={() => startHackingContracts(faction)}
+              />
+            )}
+            {factionInfo.offerFieldWork && (
+              <Option
+                buttonText="Terrain"
+                infoText="Dépend de toutes tes compétences, et les fait toutes progresser."
+                onClick={() => startFieldWork(faction)}
+              />
+            )}
+            {factionInfo.offerSecurityWork && (
+              <Option
+                buttonText="Sécurité"
+                infoText="Dépend de tes compétences de combat et de piratage, et les fait progresser."
+                onClick={() => startSecurityWork(faction)}
+              />
+            )}
+            <Typography variant="h5" color="primary" sx={{ mt: 2 }}>
+              Faire un don
+            </Typography>
+            <DonateOption faction={faction} rerender={rerender} favorToDonate={favorToDonate} disabled={!canDonate} />
+          </>
+        )}
+        <Typography variant="h5" color="primary" sx={{ mt: 2 }}>
+          À propos
+        </Typography>
+        <Info faction={faction} factionInfo={factionInfo} descriptionOnly />
+      </>
+    );
+  }
 
   return (
     <>

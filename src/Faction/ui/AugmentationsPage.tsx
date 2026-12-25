@@ -1,6 +1,6 @@
-import { responsiveGrid } from "../../ui/React/ResponsiveLayout";
+import { mobileQuery, responsiveGrid } from "../../ui/React/ResponsiveLayout";
 import React, { useState, useMemo } from "react";
-import { Box, Button, Typography, Paper, Container, TextField } from "@mui/material";
+import { Box, Button, Typography, Paper, Container, TextField, useMediaQuery } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 
 import { Augmentations } from "../../Augmentation/Augmentations";
@@ -23,6 +23,7 @@ import { FavorInfo } from "../../ui/React/FavorInfo";
 export function AugmentationsPage({ faction }: { faction: Faction }): React.ReactElement {
   const rerender = useRerender(400);
   const [filterText, setFilterText] = useState("");
+  const mobile = useMediaQuery(mobileQuery, { noSsr: true });
 
   const matches = (s1: string, s2: string) => s1.toLowerCase().includes(s2.toLowerCase());
   const factionAugs = useMemo(() => getFactionAugmentationsFiltered(faction), [faction]);
@@ -186,56 +187,104 @@ export function AugmentationsPage({ faction }: { faction: Faction }): React.Reac
     );
   }
 
+  const sortOrders = [
+    { order: PurchaseAugmentationsOrderSetting.Purchasable, label: "À ma portée" },
+    { order: PurchaseAugmentationsOrderSetting.Cost, label: "Prix" },
+    { order: PurchaseAugmentationsOrderSetting.Reputation, label: "Réputation" },
+    { order: PurchaseAugmentationsOrderSetting.Default, label: "Normal" },
+  ];
+  const mobileHeader = (
+    <Paper sx={{ p: 1, my: 1 }}>
+      <ReputationInfo favor={faction.favor} playerReputation={faction.playerReputation} />
+      <Typography variant="body2" color="secondary">
+        Chaque achat augmente le prix des suivants. Les effets commencent après l’installation, dans Menu → «
+        Augmentations ».
+      </Typography>
+      {multiplierComponent}
+      <Typography sx={{ mt: 1 }}>Classer par :</Typography>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 0.5 }}>
+        {sortOrders.map(({ order, label }) => {
+          const selected = Settings.PurchaseAugmentationsOrder === order;
+          return (
+            <Button
+              key={label}
+              aria-pressed={selected}
+              onClick={() => switchSortOrder(order)}
+              sx={selected ? { "&&&": { outline: "1px solid", outlineOffset: "-1px" } } : undefined}
+            >
+              {label}
+            </Button>
+          );
+        })}
+      </Box>
+      <TextField
+        fullWidth
+        size="small"
+        value={filterText}
+        onChange={handleFilterChange}
+        placeholder="Chercher une augmentation"
+        InputProps={{ startAdornment: <SearchIcon />, spellCheck: false }}
+        sx={{ mt: 1 }}
+      />
+    </Paper>
+  );
+
   return (
     <>
       <Container disableGutters maxWidth="lg" sx={{ mx: 0 }}>
-        <Button onClick={() => Router.back()}>Back</Button>
-        <Typography variant="h4">Faction Augmentations - {faction.name}</Typography>
-        <Paper sx={{ p: 1, mb: 1 }}>
-          <Typography>
-            These are all of the Augmentations that are available to purchase from <b>{faction.name}</b>. Augmentations
-            are powerful upgrades that will enhance your abilities.
-          </Typography>
-          <br />
-          {multiplierDescription}
-          <Box
-            sx={{
-              display: "grid",
-              ...responsiveGrid(`repeat(${faction.name === FactionName.ShadowsOfAnarchy ? "2" : "3"}, 1fr)`),
-              justifyItems: "center",
-              my: 1,
-            }}
-          >
-            {multiplierComponent}
-            <Box>
-              <ReputationInfo favor={faction.favor} playerReputation={faction.playerReputation} boldLabel={true} />
-              <FavorInfo favor={faction.favor} boldLabel={true} />
+        <Button onClick={() => Router.back()}>{mobile ? "← Retour" : "Back"}</Button>
+        <Typography variant="h4">
+          {mobile ? `Augmentations de ${faction.name}` : `Faction Augmentations - ${faction.name}`}
+        </Typography>
+        {mobile ? (
+          mobileHeader
+        ) : (
+          <Paper sx={{ p: 1, mb: 1 }}>
+            <Typography>
+              These are all of the Augmentations that are available to purchase from <b>{faction.name}</b>.
+              Augmentations are powerful upgrades that will enhance your abilities.
+            </Typography>
+            <br />
+            {multiplierDescription}
+            <Box
+              sx={{
+                display: "grid",
+                ...responsiveGrid(`repeat(${faction.name === FactionName.ShadowsOfAnarchy ? "2" : "3"}, 1fr)`),
+                justifyItems: "center",
+                my: 1,
+              }}
+            >
+              {multiplierComponent}
+              <Box>
+                <ReputationInfo favor={faction.favor} playerReputation={faction.playerReputation} boldLabel={true} />
+                <FavorInfo favor={faction.favor} boldLabel={true} />
+              </Box>
             </Box>
-          </Box>
-          <Box sx={{ display: "grid", ...responsiveGrid("repeat(4, 1fr)") }}>
-            <Button onClick={() => switchSortOrder(PurchaseAugmentationsOrderSetting.Cost)}>Sort by Cost</Button>
-            <Button onClick={() => switchSortOrder(PurchaseAugmentationsOrderSetting.Reputation)}>
-              Sort by Reputation
-            </Button>
-            <Button onClick={() => switchSortOrder(PurchaseAugmentationsOrderSetting.Default)}>
-              Sort by Default Order
-            </Button>
-            <Button onClick={() => switchSortOrder(PurchaseAugmentationsOrderSetting.Purchasable)}>
-              Sort by Purchasable
-            </Button>
-          </Box>
-          <TextField
-            value={filterText}
-            onChange={handleFilterChange}
-            autoFocus
-            placeholder="Filter augmentations"
-            InputProps={{
-              startAdornment: <SearchIcon />,
-              spellCheck: false,
-            }}
-            sx={{ pt: 1 }}
-          />
-        </Paper>
+            <Box sx={{ display: "grid", ...responsiveGrid("repeat(4, 1fr)") }}>
+              <Button onClick={() => switchSortOrder(PurchaseAugmentationsOrderSetting.Cost)}>Sort by Cost</Button>
+              <Button onClick={() => switchSortOrder(PurchaseAugmentationsOrderSetting.Reputation)}>
+                Sort by Reputation
+              </Button>
+              <Button onClick={() => switchSortOrder(PurchaseAugmentationsOrderSetting.Default)}>
+                Sort by Default Order
+              </Button>
+              <Button onClick={() => switchSortOrder(PurchaseAugmentationsOrderSetting.Purchasable)}>
+                Sort by Purchasable
+              </Button>
+            </Box>
+            <TextField
+              value={filterText}
+              onChange={handleFilterChange}
+              autoFocus
+              placeholder="Filter augmentations"
+              InputProps={{
+                startAdornment: <SearchIcon />,
+                spellCheck: false,
+              }}
+              sx={{ pt: 1 }}
+            />
+          </Paper>
+        )}
       </Container>
 
       <PurchasableAugmentations

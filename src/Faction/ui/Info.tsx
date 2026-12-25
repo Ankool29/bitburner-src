@@ -18,6 +18,8 @@ import Grade from "@mui/icons-material/Grade";
 interface IProps {
   faction: Faction;
   factionInfo: FactionInfo;
+  /** Leave out the reputation and favor, when they are already shown elsewhere on the page. */
+  descriptionOnly?: boolean;
 }
 
 export function Info(props: IProps): React.ReactElement {
@@ -32,11 +34,15 @@ export function Info(props: IProps): React.ReactElement {
           This faction is enemies with: {props.factionInfo.enemies.join(", ")}.
         </Typography>
       )}
-      <Typography>-------------------------</Typography>
-      <ReputationInfo favor={props.faction.favor} playerReputation={props.faction.playerReputation} />
-      <Typography>-------------------------</Typography>
-      <FavorInfo favor={props.faction.favor} />
-      <Typography>-------------------------</Typography>
+      {!props.descriptionOnly && (
+        <>
+          <Typography>-------------------------</Typography>
+          <ReputationInfo favor={props.faction.favor} playerReputation={props.faction.playerReputation} />
+          <Typography>-------------------------</Typography>
+          <FavorInfo favor={props.faction.favor} />
+          <Typography>-------------------------</Typography>
+        </>
+      )}
       <Typography variant="h5" style={{ display: "flex", alignItems: "center" }}>
         <Grade style={{ fontSize: "1.1em", marginRight: "10px" }} />
         Special Campaign
@@ -53,7 +59,7 @@ export function Info(props: IProps): React.ReactElement {
         </Tooltip>
       </Typography>
       {props.factionInfo.campaign ? props.factionInfo.campaign() : <Typography>None</Typography>}
-      <Typography>-------------------------</Typography>
+      {!props.descriptionOnly && <Typography>-------------------------</Typography>}
     </>
   );
 }
