@@ -7,7 +7,7 @@ import * as React from "react";
 
 import { City } from "../City";
 import { Cities } from "../Cities";
-import { LocationName, LocationType } from "@enums";
+import { LocationName } from "@enums";
 import { Locations } from "../Locations";
 import { Location } from "../Location";
 import { Settings } from "../../Settings/Settings";
@@ -19,6 +19,7 @@ import Button from "@mui/material/Button";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { mobileQuery } from "../../ui/React/ResponsiveLayout";
 import { CityMap } from "./CityMap";
+import { getLocationLetter } from "./cityMapArt";
 import { Theme } from "@mui/material/styles";
 import { makeStyles } from "tss-react/mui";
 
@@ -47,21 +48,10 @@ function toLocation(location: Location): void {
 }
 
 function LocationLetter(location: Location, className: string): React.ReactElement {
-  let L = "X";
-  if (location.types.includes(LocationType.Company)) L = "C";
-  if (location.types.includes(LocationType.Gym)) L = "G";
-  if (location.types.includes(LocationType.Hospital)) L = "H";
-  if (location.types.includes(LocationType.Slums)) L = "S";
-  if (location.types.includes(LocationType.StockMarket)) L = "$";
-  if (location.types.includes(LocationType.TechVendor)) L = "T";
-  if (location.types.includes(LocationType.TravelAgency)) L = "T";
-  if (location.types.includes(LocationType.University)) L = "U";
-  if (location.types.includes(LocationType.Casino)) L = "¢";
-  if (location.types.includes(LocationType.Special)) L = "?";
   if (!location) return <span>*</span>;
   return (
     <span aria-label={location.name} key={location.name} className={className} onClick={() => toLocation(location)}>
-      <b>{L}</b>
+      <b>{getLocationLetter(location)}</b>
     </span>
   );
 }

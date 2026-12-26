@@ -5,6 +5,7 @@ import { CityName } from "@enums";
 import { Cities } from "../../../src/Locations/Cities";
 import type { Location } from "../../../src/Locations/Location";
 import { CityMap } from "../../../src/Locations/ui/CityMap";
+import { drawCity, mapWidth } from "../../../src/Locations/ui/cityMapArt";
 
 describe("CityMap", () => {
   let root: HTMLDivElement;
@@ -32,7 +33,7 @@ describe("CityMap", () => {
     });
     const buttons = [...root.querySelectorAll<HTMLButtonElement>("button[data-place]")];
     for (const button of buttons) {
-      expect(button.textContent).toContain(button.dataset.place);
+      expect(button.getAttribute("aria-label")).toBe(button.dataset.place);
       act(() => button.click());
     }
     expect(visited.sort()).toEqual([...new Set<string>(originalPlaces(name))].sort());
@@ -43,9 +44,26 @@ describe("CityMap", () => {
     act(() => {
       ReactDOM.render(<CityMap city={Cities[CityName.Sector12]} employers={[place]} onVisit={() => undefined} />, root);
     });
-    const marked = [...root.querySelectorAll<HTMLElement>("[data-place]")].filter((e) =>
-      e.textContent?.includes("Ton emploi"),
-    );
-    expect(marked.map((e) => e.dataset.place)).toEqual([place]);
+    expect(root.textContent?.match(/ton emploi/g)).toHaveLength(1);
+  });
+
+  test.each(Object.values(CityName))("%s is drawn with lines of the same width and complete names", (name) => {
+    const { lines, places } = drawCity(Cities[name], []);
+    for (const runs of lines) expect(runs.map((run) => run.text).join("")).toHaveLength(mapWidth);
+    const names = lines.flat().filter((run) => run.ink === "name");
+    const written = names.map((run) => run.text.replace(/ /g, "")).join("");
+    const expected = places.map(({ location }) => location.name.replace(/ /g, "")).join("");
+    expect([...written].sort()).toEqual([...expected].sort());
+  });
+
+  test("only explains the letters used in the city", () => {
+    const legendOf = (name: CityName) => {
+      act(() => {
+        ReactDOM.render(<CityMap city={Cities[name]} employers={[]} onVisit={() => undefined} />, root);
+      });
+      return root.textContent;
+    };
+    expect(legendOf(CityName.Ishima)).toContain("vend serveurs et RAM");
+    expect(legendOf(CityName.Chongqing)).not.toContain("vend serveurs et RAM");
   });
 });
